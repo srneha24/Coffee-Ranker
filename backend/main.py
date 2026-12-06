@@ -1,5 +1,8 @@
 from contextlib import asynccontextmanager
 
+from apps.admin.routers import router as admin_router
+from apps.auth.routers import router as auth_router
+from apps.cafe.routers import router as cafe_router
 from conf.database import register_orm
 from conf.excpetion_handlers import exception_handlers
 from conf.middlewares import AuthenticationMiddleware
@@ -36,6 +39,10 @@ app = FastAPI(
     exception_handlers=exception_handlers,
     middleware=middlewares,
 )
+
+app.include_router(auth_router)
+app.include_router(admin_router)
+app.include_router(cafe_router)
 
 
 @app.get("/health", tags=["Health"])

@@ -23,9 +23,10 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
             payload = decode_token(token, "access")
             try:
                 user_id = payload["sub"]
-                await User.get(id=user_id)
+                user = await User.get(id=user_id)
                 request.state.user = user_id
                 request.state.is_authenticated = True
+                request.state.is_admin = user.is_admin
             except DoesNotExist:
                 Log.warning(message="User does not exist")
                 request.state.is_authenticated = False

@@ -1,6 +1,6 @@
 from enum import Enum
 
-from tortoise import fields
+from tortoise import Tortoise, fields
 from tortoise.contrib.postgres.fields import ArrayField
 from tortoise.models import Model
 from tortoise.validators import MaxValueValidator, MinValueValidator
@@ -12,6 +12,11 @@ class User(Model):
     username = fields.CharField(max_length=50, unique=True)
     password = fields.CharField(max_length=128)
     coffee_preferences = ArrayField(element_type="text", default=[])
+    has_updated_password = fields.BooleanField(default=False)
+    is_admin = fields.BooleanField(default=False)
+    created_by = fields.ForeignKeyField(
+        "models.User", related_name="created_users", on_delete=fields.CASCADE, null=True
+    )
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
 
@@ -23,6 +28,9 @@ class Cafe(Model):
     id = fields.IntField(pk=True)
     name = fields.CharField(max_length=100)
     branches = ArrayField(element_type="text", default=[])
+    created_by = fields.ForeignKeyField(
+        "models.User", related_name="cafes", on_delete=fields.CASCADE
+    )
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
 
@@ -43,6 +51,9 @@ class Coffee(Model):
         enum_type=IsMilkBased, max_length=20, default=IsMilkBased.NO
     )
     image_url = fields.CharField(max_length=255, null=True)
+    created_by = fields.ForeignKeyField(
+        "models.User", related_name="coffees", on_delete=fields.CASCADE
+    )
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
 
@@ -108,3 +119,6 @@ class UserCoffeeRank(Model):
 
     class Meta:
         table = "user_coffee_ranks"
+
+
+Tortoise.init_models(["models"], "models")
