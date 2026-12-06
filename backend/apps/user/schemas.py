@@ -26,9 +26,12 @@ UserResponse = pydantic_model_creator(
         "password",
         "has_updated_password",
         "is_admin",
+        "created_by_id",
         "user_coffee_ratings",
         "user_coffee_ranks",
         "created_by",
         "created_users",
+        "cafes",
+        "coffees",
     ),
 )

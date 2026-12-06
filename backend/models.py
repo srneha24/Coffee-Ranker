@@ -69,12 +69,14 @@ class CafeCoffee(Model):
     coffee = fields.ForeignKeyField(
         "models.Coffee", related_name="cafe_coffees", on_delete=fields.CASCADE
     )
-    price = fields.DecimalField(max_digits=10, decimal_places=2, null=True)
+    price: fields.JSONField[dict[str, float]] = fields.JSONField(default=dict)
+    description = fields.TextField(null=True)
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
 
     class Meta:
         table = "cafe_coffees"
+        unique_together = ("cafe", "coffee")
 
 
 class UserCoffeeRating(Model):

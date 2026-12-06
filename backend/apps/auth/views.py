@@ -1,10 +1,13 @@
 from conf.responses import CustomJSONResponse
 from fastapi import HTTPException
+from jwt import InvalidTokenError
 from models import User
+from tortoise.exceptions import DoesNotExist
+from utils.log import Log
 from utils.password import verify_password
-from utils.tokens import get_tokens
+from utils.tokens import decode_token, get_tokens
 
-from .schemas import LoginPayload
+from .schemas import LoginPayload, RefreshPayload
 
 
 async def app_user_login_view(payload: LoginPayload):
@@ -31,3 +34,22 @@ async def admin_login_view(payload: LoginPayload):
 
     tokens = get_tokens(sub=str(admin.id))
     return CustomJSONResponse(content={"token": tokens})
+
+
+async def refresh_session_view(payload: RefreshPayload):
+    try:
+        token_payload = decode_token(
+            token=payload.refresh_token, expected_type="refresh"
+        )
+        sub = token_payload.get("sub")
+        try:
+            await User.get(id=int(sub))
+            tokens = get_tokens(sub=sub)
+            return CustomJSONResponse(content={"token": tokens})
+        except DoesNotExist:
+            Log.warning(
+                message="Valid refresh token found with unknown sub", data={"sub": sub}
+            )
+            raise HTTPException(detail="Invalid token", status_code=400)
+    except InvalidTokenError:
+        raise HTTPException(detail="Invalid token", status_code=400)

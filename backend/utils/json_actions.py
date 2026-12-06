@@ -1,5 +1,6 @@
 import collections
 from datetime import date, datetime, time
+from enum import Enum
 
 
 def simplify_json(obj):
@@ -12,6 +13,8 @@ def simplify_json(obj):
             return [convert_to_basic(e) for e in o]
         elif isinstance(o, (datetime, date, time)):
             return o.isoformat()
+        elif isinstance(o, Enum):
+            return o.value
         else:
             return o
 

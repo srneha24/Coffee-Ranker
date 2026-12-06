@@ -19,6 +19,11 @@ async def update_password_view(payload: UpdatePasswordPayload, user_id: int):
     if not verify_password(payload.old_password, user.password):
         raise HTTPException(status_code=401, detail="Invalid password")
 
+    if payload.old_password == payload.new_password:
+        raise HTTPException(
+            status_code=400, detail="New password cannot be the same as the old password"
+        )
+
     user.password = hash_password(payload.new_password)
     user.has_updated_password = True
     await user.save()
