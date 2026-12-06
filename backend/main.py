@@ -36,3 +36,8 @@ app = FastAPI(
     exception_handlers=exception_handlers,
     middleware=middlewares,
 )
+
+
+@app.get("/health", tags=["Health"])
+async def health_check():
+    return {"status": "ok"}
