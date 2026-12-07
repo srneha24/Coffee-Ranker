@@ -1,3 +1,4 @@
+from apps.cafe.schemas import AddCoffeeToCafePayload, CreateCoffeePayload
 from models import Cafe, CafeCoffee, Coffee, User
 from pydantic import BaseModel, Field, field_validator
 from tortoise.contrib.pydantic import pydantic_model_creator
@@ -33,7 +34,7 @@ class UserAdminResponse(_UserAdminResponseBase):
     created_by: CreatedByUserResponse  # type: ignore
 
 
-class CreateCafePayload(BaseModel):
+class AdminCreateCafePayload(BaseModel):
     name: str
     branches: list[str] = Field(default_factory=list, min_length=1)
 
@@ -51,7 +52,7 @@ class CreateCafePayload(BaseModel):
 
 
 class BulkCreateCafesPayload(BaseModel):
-    cafes: list[CreateCafePayload] = Field(..., min_length=1, max_length=10)
+    cafes: list[AdminCreateCafePayload] = Field(..., min_length=1, max_length=10)
 
 
 class UpdateCafePayload(BaseModel):
@@ -76,33 +77,20 @@ class UpdateCafePayload(BaseModel):
         return value
 
 
-_CafeResponseBase = pydantic_model_creator(
+_AdminCafeResponseBase = pydantic_model_creator(
     Cafe,
-    name="CafeResponseBase",
+    name="AdminCafeResponseBase",
     include=("id", "name", "branches", "created_by", "created_at", "updated_at"),
 )
 
 
-class CafeResponse(_CafeResponseBase):
+class AdminCafeResponse(_AdminCafeResponseBase):
     created_by: CreatedByUserResponse  # type: ignore
 
     @field_validator("branches", mode="after")
     def sort_branches(cls, value):
         if value:
             value = sorted(value)
-        return value
-
-
-class CreateCoffeePayload(BaseModel):
-    name: str
-    description: str
-    is_milk_based: Coffee.IsMilkBased = Field(default=Coffee.IsMilkBased.NO)
-    image_url: str | None = Field(default=None)
-
-    @field_validator("name", mode="after")
-    def capitalise_name(cls, value):
-        if value:
-            value = value.title()
         return value
 
 
@@ -123,9 +111,9 @@ class UpdateCoffeePayload(BaseModel):
         return value
 
 
-_CoffeeResponseBase = pydantic_model_creator(
+_AdminCoffeeResponseBase = pydantic_model_creator(
     Coffee,
-    name="CoffeeResponseBase",
+    name="AdminCoffeeResponseBase",
     exclude=(
         "cafe_coffees",
         "user_coffee_ranks",
@@ -133,34 +121,18 @@ _CoffeeResponseBase = pydantic_model_creator(
 )
 
 
-class CoffeeResponse(_CoffeeResponseBase):
+class AdminCoffeeResponse(_AdminCoffeeResponseBase):
     created_by: CreatedByUserResponse  # type: ignore
     is_milk_based: Coffee.IsMilkBased
-
-
-class _CafeCoffeePrice(BaseModel):
-    size: str
-    value: float
-
-
-class AddCoffeeToCafePayload(BaseModel):
-    coffee_id: int
-    price: list[_CafeCoffeePrice] | None = Field(default=None, min_length=1)
-    description: str | None = Field(default=None)
 
 
 class BulkAddCoffeesToCafePayload(BaseModel):
     coffees: list[AddCoffeeToCafePayload] = Field(..., min_length=1, max_length=10)
 
 
-class UpdateCoffeeInCafePayload(BaseModel):
-    price: list[_CafeCoffeePrice] | None = Field(default=None, min_length=1)
-    description: str | None = Field(default=None)
-
-
-_CafeCoffeeResponseBase = pydantic_model_creator(
+_AdminCafeCoffeeResponseBase = pydantic_model_creator(
     CafeCoffee,
-    name="CafeCoffeeResponseBase",
+    name="AdminCafeCoffeeResponseBase",
     include=(
         "id",
         "cafe",
@@ -173,6 +145,6 @@ _CafeCoffeeResponseBase = pydantic_model_creator(
 )
 
 
-class CafeCoffeeResponse(_CafeCoffeeResponseBase):
-    cafe: CafeResponse
-    coffee: CoffeeResponse
+class AdminCafeCoffeeResponse(_AdminCafeCoffeeResponseBase):
+    cafe: AdminCafeResponse
+    coffee: AdminCoffeeResponse

@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from apps.admin.routers import router as admin_router
 from apps.auth.routers import router as auth_router
+from apps.cafe.routers import auth_level_router as cafe_auth_level_router
 from apps.cafe.routers import router as cafe_router
 from apps.user.routers import router as user_router
 from conf.database import register_orm
@@ -43,8 +44,10 @@ app = FastAPI(
 
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(cafe_auth_level_router)
 app.include_router(cafe_router)
 app.include_router(user_router)
+
 
 @app.get("/health", tags=["Health"])
 async def health_check():

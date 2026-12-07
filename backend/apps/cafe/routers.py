@@ -1,5 +1,26 @@
-from conf.permissions import IsAppUser
+from conf.permissions import IsAppUser, IsAuthenticated
 from fastapi import APIRouter, Depends, Path, Request
+
+from .schemas import (
+    AddBranchToCafe,
+    AddCoffeeToCafePayload,
+    CreateCafePayload,
+    CreateCoffeePayload,
+    UpdateCoffeeInCafePayload,
+)
+from .views import (
+    add_branch_to_cafe_view,
+    add_coffee_to_cafe_view,
+    create_cafe_view,
+    create_coffee_view,
+    get_cafe_view,
+    get_cafes_view,
+    get_coffee_in_cafe_view,
+    get_coffee_view,
+    get_coffees_in_cafe_view,
+    get_coffees_view,
+    update_coffee_in_cafe_view,
+)
 
 router = APIRouter(
     prefix="/cafes",
@@ -10,22 +31,88 @@ router = APIRouter(
     ],
 )
 
+auth_level_router = APIRouter(
+    prefix="/cafes",
+    tags=["cafes"],
+    responses={404: {"description": "Not found"}},
+    dependencies=[
+        Depends(IsAuthenticated()),
+    ],
+)
 
-@router.get("/cafes")
-async def get_cafes(_request: Request):
-    pass
+
+@auth_level_router.get("")
+async def get_cafes(request: Request):
+    return await get_cafes_view(is_admin=request.state.is_admin)
 
 
-@router.get("/cafes/{cafe_id}")
+@router.get("/{cafe_id}")
 async def get_cafe(_request: Request, cafe_id: int = Path(...)):
-    pass
+    return await get_cafe_view(cafe_id=cafe_id)
 
 
-@router.get("/coffees")
-async def get_coffees(_request: Request):
-    pass
+@router.post("")
+async def create_cafe(request: Request, payload: CreateCafePayload):
+    return await create_cafe_view(payload=payload, created_by=request.state.user)
+
+
+@router.post("/{cafe_id}/branches")
+async def add_branch_to_cafe(
+    _request: Request, payload: AddBranchToCafe, cafe_id: int = Path(...)
+):
+    return await add_branch_to_cafe_view(payload=payload, cafe_id=cafe_id)
+
+
+@auth_level_router.post("/{cafe_id}/coffees")
+async def add_coffee_to_cafe(
+    request: Request, payload: AddCoffeeToCafePayload, cafe_id: int = Path(...)
+):
+    return await add_coffee_to_cafe_view(
+        payload=payload, cafe_id=cafe_id, is_admin=request.state.is_admin
+    )
+
+
+@auth_level_router.patch("/{cafe_id}/coffees/{coffee_id}")
+async def update_coffee_in_cafe(
+    request: Request,
+    payload: UpdateCoffeeInCafePayload,
+    cafe_id: int = Path(...),
+    coffee_id: int = Path(...),
+):
+    return await update_coffee_in_cafe_view(
+        payload=payload,
+        cafe_id=cafe_id,
+        coffee_id=coffee_id,
+        is_admin=request.state.is_admin,
+    )
+
+
+@auth_level_router.get("/{cafe_id}/coffees")
+async def get_coffees_in_cafe(request: Request, cafe_id: int = Path(...)):
+    return await get_coffees_in_cafe_view(
+        cafe_id=cafe_id, is_admin=request.state.is_admin
+    )
+
+
+@router.get("/{cafe_id}/coffees/{coffee_id}")
+async def get_coffee_in_cafe(
+    _request: Request, cafe_id: int = Path(...), coffee_id: int = Path(...)
+):
+    return await get_coffee_in_cafe_view(cafe_id=cafe_id, coffee_id=coffee_id)
+
+
+@auth_level_router.get("/coffees")
+async def get_coffees(request: Request):
+    return await get_coffees_view(is_admin=request.state.is_admin)
+
+
+@auth_level_router.post("/coffees")
+async def create_coffee(request: Request, payload: CreateCoffeePayload):
+    return await create_coffee_view(
+        payload=payload, created_by=request.state.user, is_admin=request.state.is_admin
+    )
 
 
 @router.get("/coffees/{coffee_id}")
 async def get_coffee(_request: Request, coffee_id: int = Path(...)):
-    pass
+    return await get_coffee_view(coffee_id=coffee_id)
