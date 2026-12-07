@@ -35,7 +35,13 @@ class UserAdminResponse(_UserAdminResponseBase):
 
 class CreateCafePayload(BaseModel):
     name: str
-    branches: list[str] = Field(default_factory=list)
+    branches: list[str] = Field(default_factory=list, min_length=1)
+
+    @field_validator("name", mode="after")
+    def capitalise_name(cls, value):
+        if value:
+            value = value.title()
+        return value
 
     @field_validator("branches", mode="after")
     def capitalise_and_sort_branches(cls, value):
@@ -44,10 +50,24 @@ class CreateCafePayload(BaseModel):
         return value
 
 
+class BulkCreateCafesPayload(BaseModel):
+    cafes: list[CreateCafePayload] = Field(..., min_length=1, max_length=10)
+
+
 class UpdateCafePayload(BaseModel):
     name: str | None = Field(default=None)
-    branches: list[str] | None = Field(default=None)
-    remove_branches: list[str] | None = Field(default=None)
+    branches: list[str] | None = Field(
+        default=None, description="Adds set values to existing list of branches."
+    )
+    remove_branches: list[str] | None = Field(
+        default=None, description="Removes set values from existing list of branches."
+    )
+
+    @field_validator("name", mode="after")
+    def capitalise_name(cls, value):
+        if value:
+            value = value.title()
+        return value
 
     @field_validator("branches", mode="after")
     def capitalise_and_sort_branches(cls, value):
@@ -79,12 +99,28 @@ class CreateCoffeePayload(BaseModel):
     is_milk_based: Coffee.IsMilkBased = Field(default=Coffee.IsMilkBased.NO)
     image_url: str | None = Field(default=None)
 
+    @field_validator("name", mode="after")
+    def capitalise_name(cls, value):
+        if value:
+            value = value.title()
+        return value
+
+
+class BulkCreateCoffeesPayload(BaseModel):
+    coffees: list[CreateCoffeePayload] = Field(..., min_length=1, max_length=10)
+
 
 class UpdateCoffeePayload(BaseModel):
     name: str | None = Field(default=None)
     description: str | None = Field(default=None)
     is_milk_based: Coffee.IsMilkBased | None = Field(default=None)
     image_url: str | None = Field(default=None)
+
+    @field_validator("name", mode="after")
+    def capitalise_name(cls, value):
+        if value:
+            value = value.title()
+        return value
 
 
 _CoffeeResponseBase = pydantic_model_creator(
@@ -111,6 +147,10 @@ class AddCoffeeToCafePayload(BaseModel):
     coffee_id: int
     price: list[_CafeCoffeePrice] | None = Field(default=None, min_length=1)
     description: str | None = Field(default=None)
+
+
+class BulkAddCoffeesToCafePayload(BaseModel):
+    coffees: list[AddCoffeeToCafePayload] = Field(..., min_length=1, max_length=10)
 
 
 class UpdateCoffeeInCafePayload(BaseModel):

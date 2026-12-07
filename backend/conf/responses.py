@@ -34,7 +34,17 @@ async def custom_validation_error_handler(_request, exc):
 
 async def custom_http_exception_handler(_request, exc):
     """Custom handler for HTTP exceptions."""
-    response_data = {"success": False, "message": exc.detail, "data": None}
+    detail = exc.detail
+    data = None
+    message = "Request Failed"
+    if isinstance(detail, (dict, list)):
+        data = detail
+        if isinstance(detail, dict) and "message" in detail:
+            message = detail.get("message")
+            data.remove("message")
+    else:
+        message = detail
+    response_data = {"success": False, "message": message, "data": data}
     return JSONResponse(
         content=jsonable_encoder(response_data), status_code=exc.status_code
     )

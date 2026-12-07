@@ -7,6 +7,9 @@ from utils.password import hash_password
 
 from .schemas import (
     AddCoffeeToCafePayload,
+    BulkAddCoffeesToCafePayload,
+    BulkCreateCafesPayload,
+    BulkCreateCoffeesPayload,
     CafeCoffeeResponse,
     CafeResponse,
     CoffeeResponse,
@@ -76,6 +79,20 @@ async def create_cafe_view(payload: CreateCafePayload, created_by: int):
     )
 
 
+async def bulk_create_cafe_view(payload: BulkCreateCafesPayload, created_by: int):
+    await Cafe.bulk_create(
+        [
+            Cafe(name=cafe.name, branches=cafe.branches, created_by_id=created_by)
+            for cafe in payload.cafes
+        ]
+    )
+    return CustomJSONResponse(
+        message="Cafes created successfully",
+        content={},
+        status_code=201,
+    )
+
+
 async def get_cafes_view():
     cafes = await Cafe.all().select_related("created_by").order_by("name")
     return CustomJSONResponse(
@@ -97,9 +114,15 @@ async def update_cafe_view(payload: UpdateCafePayload, cafe_id: int):
         payload.branches = list(set(payload.branches + cafe.branches))
 
     if payload.remove_branches:
-        payload.branches = [
+        branches_removed = [
             branch for branch in cafe.branches if branch not in payload.remove_branches
         ]
+        payload.branches = list(
+            set(
+                (payload.branches if payload.branches is not None else [])
+                + branches_removed
+            )
+        )
 
     cafe.update_from_dict(
         payload.model_dump(
@@ -157,6 +180,60 @@ async def add_coffee_to_cafe_view(payload: AddCoffeeToCafePayload, cafe_id: int)
         )
     except IntegrityError:
         raise HTTPException(status_code=400, detail="Coffee already added to cafe")
+
+
+async def bulk_add_coffee_to_cafe_view(
+    payload: BulkAddCoffeesToCafePayload, cafe_id: int
+):
+    cafe = await Cafe.get_or_none(id=cafe_id)
+    if not cafe:
+        raise HTTPException(status_code=404, detail="Cafe not found")
+
+    coffees_to_add = []
+    coffee_ids_to_add = []
+
+    for payload_coffee in payload.coffees:
+        coffee = await Coffee.get_or_none(id=payload_coffee.coffee_id)
+        if not coffee:
+            raise HTTPException(
+                status_code=404,
+                detail={"message": "Coffee not found", "id": payload_coffee.coffee_id},
+            )
+
+        if await CafeCoffee.filter(coffee=coffee, cafe=cafe).exists():
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": "Coffee already added to cafe",
+                    "id": payload_coffee.coffee_id,
+                },
+            )
+
+        if payload_coffee.coffee_id in coffee_ids_to_add:
+            continue
+
+        price = None
+        if payload_coffee.price:
+            price = {}
+            for coffee_price in payload_coffee.price:
+                price[coffee_price.size.title()] = coffee_price.value
+
+        coffees_to_add.append(
+            CafeCoffee(
+                cafe=cafe,
+                coffee=coffee,
+                price=price,
+                description=payload_coffee.description,
+            )
+        )
+        coffee_ids_to_add.append(payload_coffee.coffee_id)
+
+    await CafeCoffee.bulk_create(coffees_to_add)
+    return CustomJSONResponse(
+        message="Coffees added to cafe successfully",
+        content={},
+        status_code=201,
+    )
 
 
 async def get_coffees_in_cafe_view(cafe_id: int):
@@ -229,6 +306,26 @@ async def create_coffee_view(payload: CreateCoffeePayload, created_by: int):
     return CustomJSONResponse(
         message="Coffee created successfully",
         content=simplify_json(CoffeeResponse.model_validate(coffee).model_dump()),
+        status_code=201,
+    )
+
+
+async def bulk_create_coffee_view(payload: BulkCreateCoffeesPayload, created_by: int):
+    await Coffee.bulk_create(
+        [
+            Coffee(
+                name=coffee.name,
+                description=coffee.description,
+                is_milk_based=coffee.is_milk_based,
+                image_url=coffee.image_url,
+                created_by_id=created_by,
+            )
+            for coffee in payload.coffees
+        ]
+    )
+    return CustomJSONResponse(
+        message="Coffees created successfully",
+        content={},
         status_code=201,
     )
 

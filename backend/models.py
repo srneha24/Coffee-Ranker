@@ -12,6 +12,7 @@ class User(Model):
     username = fields.CharField(max_length=50, unique=True)
     password = fields.CharField(max_length=128)
     coffee_preferences = ArrayField(element_type="text", default=[])
+    flavour_note_preferences = ArrayField(element_type="text", default=[])
     has_updated_password = fields.BooleanField(default=False)
     is_admin = fields.BooleanField(default=False)
     created_by = fields.ForeignKeyField(
