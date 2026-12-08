@@ -97,9 +97,9 @@ async def get_coffee_ratings_view(cafe_coffee_id: int, user_id: int):
     )
 
 
-async def get_all_coffee_ratings_view(user_id: int):
+async def get_all_coffee_ratings_view(user_id: int, search: str | None):
     cafe_coffees = (
-        await CafeCoffee.filter(user_coffee_ratings__user_id=user_id)
+        CafeCoffee.filter(user_coffee_ratings__user_id=user_id)
         .select_related("cafe", "coffee")
         .prefetch_related(
             Prefetch(
@@ -109,6 +109,11 @@ async def get_all_coffee_ratings_view(user_id: int):
         .order_by("cafe__name", "coffee__name")
         .distinct()
     )
+    if search:
+        cafe_coffees = cafe_coffees.filter(
+            Q(cafe__name__icontains=search) | Q(coffee__name__icontains=search)
+        )
+    cafe_coffees = await cafe_coffees
     await attach_coffee_data_to_cafe_coffee(cafe_coffees=cafe_coffees, user_id=user_id)
     return CustomJSONResponse(
         message="Cafe coffee ratings retrieved successfully",

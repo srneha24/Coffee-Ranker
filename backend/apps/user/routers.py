@@ -1,5 +1,5 @@
 from conf.permissions import IsAppUser
-from fastapi import APIRouter, BackgroundTasks, Depends, Path, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query, Request
 
 from .schemas import (
     AddCoffeeRating,
@@ -90,8 +90,8 @@ async def get_saved_cafe_coffees(request: Request):
 
 
 @router.get("/ratings")
-async def get_all_coffee_ratings(request: Request):
-    return await get_all_coffee_ratings_view(user_id=request.state.user)
+async def get_all_coffee_ratings(request: Request, search: str | None = Query(None, min_length=1)):
+    return await get_all_coffee_ratings_view(user_id=request.state.user, search=search)
 
 
 @router.patch("/ratings/{rating_id}")

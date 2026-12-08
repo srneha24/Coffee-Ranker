@@ -40,8 +40,11 @@ async def create_cafe_view(payload: CreateCafePayload, created_by: int):
     )
 
 
-async def get_cafes_view(is_admin: bool):
-    cafes = await Cafe.all().select_related("created_by").order_by("name")
+async def get_cafes_view(is_admin: bool, search: str | None):
+    cafes = Cafe.all().select_related("created_by").order_by("name")
+    if search:
+        cafes = cafes.filter(name__icontains=search)
+    cafes = await cafes
     return CustomJSONResponse(
         message="Cafes retrieved successfully",
         content=[
@@ -109,7 +112,9 @@ async def add_coffee_to_cafe_view(
         await cafe_coffee.fetch_related(
             "cafe", "cafe__created_by", "coffee", "coffee__created_by"
         )
-        await attach_user_data_to_cafe_coffee(cafe_coffees=[cafe_coffee], user_id=user_id)
+        await attach_user_data_to_cafe_coffee(
+            cafe_coffees=[cafe_coffee], user_id=user_id
+        )
         return CustomJSONResponse(
             message="Coffee added to cafe successfully",
             content=(
@@ -127,18 +132,25 @@ async def add_coffee_to_cafe_view(
         raise HTTPException(status_code=400, detail="Coffee already added to cafe")
 
 
-async def get_coffees_in_cafe_view(cafe_id: int, is_admin: bool, user_id: int):
+async def get_coffees_in_cafe_view(
+    cafe_id: int, is_admin: bool, user_id: int, search: str | None
+):
     cafe = await Cafe.get_or_none(id=cafe_id).select_related("created_by")
     if not cafe:
         raise HTTPException(status_code=404, detail="Cafe not found")
 
     cafe_coffees = (
-        await CafeCoffee.filter(cafe_id=cafe_id)
+        CafeCoffee.filter(cafe_id=cafe_id)
         .select_related("coffee", "coffee__created_by")
         .order_by("coffee__name")
     )
+    if search:
+        cafe_coffees = cafe_coffees.filter(coffee__name__icontains=search)
+    cafe_coffees = await cafe_coffees
     if not is_admin:
-        await attach_user_data_to_cafe_coffee(cafe_coffees=cafe_coffees, user_id=user_id)
+        await attach_user_data_to_cafe_coffee(
+            cafe_coffees=cafe_coffees, user_id=user_id
+        )
         response_payload = CafeWithCoffeesResponse(
             **CafeResponse.model_validate(cafe).model_dump(),
             cafe_coffees=[
@@ -241,8 +253,10 @@ async def create_coffee_view(
     )
 
 
-async def get_coffees_view(is_admin: bool, user_id: int):
+async def get_coffees_view(is_admin: bool, user_id: int, search: str | None):
     query = Coffee.all().order_by("name")
+    if search:
+        query = query.filter(name__icontains=search)
     if not is_admin:
         coffees = await query.prefetch_related(
             Prefetch(

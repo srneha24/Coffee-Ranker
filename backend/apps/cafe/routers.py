@@ -1,5 +1,5 @@
 from conf.permissions import IsAppUser, IsAuthenticated
-from fastapi import APIRouter, Depends, Path, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 
 from .schemas import (
     AddBranchToCafe,
@@ -42,8 +42,8 @@ auth_level_router = APIRouter(
 
 
 @auth_level_router.get("")
-async def get_cafes(request: Request):
-    return await get_cafes_view(is_admin=request.state.is_admin)
+async def get_cafes(request: Request, search: str | None = Query(None, min_length=1)):
+    return await get_cafes_view(is_admin=request.state.is_admin, search=search)
 
 
 @router.get("/{cafe_id}")
@@ -92,9 +92,16 @@ async def update_coffee_in_cafe(
 
 
 @auth_level_router.get("/{cafe_id}/coffees")
-async def get_coffees_in_cafe(request: Request, cafe_id: int = Path(...)):
+async def get_coffees_in_cafe(
+    request: Request,
+    cafe_id: int = Path(...),
+    search: str | None = Query(None, min_length=1),
+):
     return await get_coffees_in_cafe_view(
-        cafe_id=cafe_id, is_admin=request.state.is_admin, user_id=request.state.user
+        cafe_id=cafe_id,
+        is_admin=request.state.is_admin,
+        user_id=request.state.user,
+        search=search,
     )
 
 
@@ -108,9 +115,9 @@ async def get_coffee_in_cafe(
 
 
 @auth_level_router.get("/coffees")
-async def get_coffees(request: Request):
+async def get_coffees(request: Request, search: str | None = Query(None, min_length=1)):
     return await get_coffees_view(
-        is_admin=request.state.is_admin, user_id=request.state.user
+        is_admin=request.state.is_admin, user_id=request.state.user, search=search
     )
 
 
