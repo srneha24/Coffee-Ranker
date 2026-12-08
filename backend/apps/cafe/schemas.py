@@ -64,6 +64,7 @@ _CoffeeResponseBase = pydantic_model_creator(
     exclude=(
         "cafe_coffees",
         "user_coffee_ranks",
+        "user_saved_coffees",
         "created_by",
         "created_by_id",
     ),
@@ -72,6 +73,9 @@ _CoffeeResponseBase = pydantic_model_creator(
 
 class CoffeeResponse(_CoffeeResponseBase):
     is_milk_based: Coffee.IsMilkBased
+    rank: int | None = Field(None, ge=1)
+    average_rating: float | None = Field(None, ge=0.0, le=5.0)
+    is_saved: bool | None = Field(None)
 
 
 class _CafeCoffeePrice(BaseModel):
@@ -90,12 +94,11 @@ class UpdateCoffeeInCafePayload(BaseModel):
     description: str | None = Field(default=None)
 
 
-_CafeCoffeeResponseBase = pydantic_model_creator(
+_CafeCoffeeItemResponseBase = pydantic_model_creator(
     CafeCoffee,
-    name="CafeCoffeeResponseBase",
+    name="CafeCoffeeItemResponseBase",
     include=(
         "id",
-        "cafe",
         "coffee",
         "price",
         "description",
@@ -105,6 +108,16 @@ _CafeCoffeeResponseBase = pydantic_model_creator(
 )
 
 
-class CafeCoffeeResponse(_CafeCoffeeResponseBase):
-    cafe: CafeResponse
+class CafeCoffeeItemResponse(_CafeCoffeeItemResponseBase):
     coffee: CoffeeResponse
+    average_rating: float | None = Field(None, ge=0.0, le=5.0)
+    total_ratings: int | None = Field(None)
+    is_saved: bool | None = Field(None)
+
+
+class CafeCoffeeResponse(CafeCoffeeItemResponse):
+    cafe: CafeResponse
+
+
+class CafeWithCoffeesResponse(CafeResponse):
+    cafe_coffees: list[CafeCoffeeItemResponse]

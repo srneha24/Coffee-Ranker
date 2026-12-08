@@ -4,7 +4,7 @@ from models import Coffee, User
 from utils.json_actions import simplify_json
 from utils.password import hash_password, verify_password
 
-from .schemas import (
+from ..schemas import (
     UpdatePasswordPayload,
     UpdateUserPayload,
     UserResponse,

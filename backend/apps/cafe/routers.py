@@ -68,7 +68,10 @@ async def add_coffee_to_cafe(
     request: Request, payload: AddCoffeeToCafePayload, cafe_id: int = Path(...)
 ):
     return await add_coffee_to_cafe_view(
-        payload=payload, cafe_id=cafe_id, is_admin=request.state.is_admin
+        payload=payload,
+        cafe_id=cafe_id,
+        is_admin=request.state.is_admin,
+        user_id=request.state.user,
     )
 
 
@@ -84,26 +87,36 @@ async def update_coffee_in_cafe(
         cafe_id=cafe_id,
         coffee_id=coffee_id,
         is_admin=request.state.is_admin,
+        user_id=request.state.user,
     )
 
 
 @auth_level_router.get("/{cafe_id}/coffees")
 async def get_coffees_in_cafe(request: Request, cafe_id: int = Path(...)):
     return await get_coffees_in_cafe_view(
-        cafe_id=cafe_id, is_admin=request.state.is_admin
+        cafe_id=cafe_id, is_admin=request.state.is_admin, user_id=request.state.user
     )
 
 
 @router.get("/{cafe_id}/coffees/{coffee_id}")
 async def get_coffee_in_cafe(
-    _request: Request, cafe_id: int = Path(...), coffee_id: int = Path(...)
+    request: Request, cafe_id: int = Path(...), coffee_id: int = Path(...)
 ):
-    return await get_coffee_in_cafe_view(cafe_id=cafe_id, coffee_id=coffee_id)
+    return await get_coffee_in_cafe_view(
+        cafe_id=cafe_id, coffee_id=coffee_id, user_id=request.state.user
+    )
 
 
 @auth_level_router.get("/coffees")
 async def get_coffees(request: Request):
-    return await get_coffees_view(is_admin=request.state.is_admin)
+    return await get_coffees_view(
+        is_admin=request.state.is_admin, user_id=request.state.user
+    )
+
+
+@router.get("/coffees/{coffee_id}")
+async def get_coffee(request: Request, coffee_id: int = Path(...)):
+    return await get_coffee_view(coffee_id=coffee_id, user_id=request.state.user)
 
 
 @auth_level_router.post("/coffees")
@@ -111,8 +124,3 @@ async def create_coffee(request: Request, payload: CreateCoffeePayload):
     return await create_coffee_view(
         payload=payload, created_by=request.state.user, is_admin=request.state.is_admin
     )
-
-
-@router.get("/coffees/{coffee_id}")
-async def get_coffee(_request: Request, coffee_id: int = Path(...)):
-    return await get_coffee_view(coffee_id=coffee_id)

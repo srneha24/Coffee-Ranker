@@ -1,7 +1,9 @@
 from enum import Enum
+from typing import Any
 
 from tortoise import Tortoise, fields
 from tortoise.contrib.postgres.fields import ArrayField
+from tortoise.indexes import Index
 from tortoise.models import Model
 from tortoise.validators import MaxValueValidator, MinValueValidator
 
@@ -14,7 +16,7 @@ class User(Model):
     coffee_preferences = ArrayField(element_type="text", default=[])
     flavour_note_preferences = ArrayField(element_type="text", default=[])
     has_updated_password = fields.BooleanField(default=False)
-    is_admin = fields.BooleanField(default=False)
+    is_admin = fields.BooleanField(default=False, db_index=True)
     created_by = fields.ForeignKeyField(
         "models.User", related_name="created_users", on_delete=fields.CASCADE, null=True
     )
@@ -65,10 +67,16 @@ class Coffee(Model):
 class CafeCoffee(Model):
     id = fields.IntField(pk=True)
     cafe = fields.ForeignKeyField(
-        "models.Cafe", related_name="cafe_coffees", on_delete=fields.CASCADE
+        "models.Cafe",
+        related_name="cafe_coffees",
+        on_delete=fields.CASCADE,
+        db_index=True,
     )
     coffee = fields.ForeignKeyField(
-        "models.Coffee", related_name="cafe_coffees", on_delete=fields.CASCADE
+        "models.Coffee",
+        related_name="cafe_coffees",
+        on_delete=fields.CASCADE,
+        db_index=True,
     )
     price: fields.JSONField[dict[str, float]] = fields.JSONField(default=dict)
     description = fields.TextField(null=True)
@@ -83,19 +91,23 @@ class CafeCoffee(Model):
 class UserCoffeeRating(Model):
     id = fields.IntField(pk=True)
     user = fields.ForeignKeyField(
-        "models.User", related_name="user_coffee_ratings", on_delete=fields.CASCADE
+        "models.User",
+        related_name="user_coffee_ratings",
+        on_delete=fields.CASCADE,
+        db_index=True,
     )
     cafe_coffee = fields.ForeignKeyField(
         "models.CafeCoffee",
         related_name="user_coffee_ratings",
         on_delete=fields.CASCADE,
+        db_index=True,
     )
     rating = fields.FloatField(
         validators=[MinValueValidator(0.0), MaxValueValidator(5.0)]
     )
+    branch = fields.CharField(max_length=100)
     coffee_additions = ArrayField(element_type="text", default=[])
     notes = fields.TextField(null=True)
-    is_pinned = fields.BooleanField(default=False)
     image_url = fields.CharField(max_length=255, null=True)
     sleep_quality = fields.IntField(
         null=True, validators=[MinValueValidator(1), MaxValueValidator(10)]
@@ -106,22 +118,69 @@ class UserCoffeeRating(Model):
 
     class Meta:
         table = "user_coffee_ratings"
+        indexes = (Index(fields=("user_id", "cafe_coffee_id")),)
 
 
 class UserCoffeeRank(Model):
     id = fields.IntField(pk=True)
     user = fields.ForeignKeyField(
-        "models.User", related_name="user_coffee_ranks", on_delete=fields.CASCADE
+        "models.User",
+        related_name="user_coffee_ranks",
+        on_delete=fields.CASCADE,
+        db_index=True,
     )
     coffee = fields.ForeignKeyField(
-        "models.Coffee", related_name="user_coffee_ranks", on_delete=fields.CASCADE
+        "models.Coffee",
+        related_name="user_coffee_ranks",
+        on_delete=fields.CASCADE,
+        db_index=True,
     )
     rank = fields.IntField(validators=[MinValueValidator(1)])
+    history: fields.JSONField[list[dict[str, Any]]] = fields.JSONField(default=list)
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
 
     class Meta:
         table = "user_coffee_ranks"
+        unique_together = ("user", "coffee")
+
+
+class UserSavedCafeCoffee(Model):
+    id = fields.IntField(pk=True)
+    user = fields.ForeignKeyField(
+        "models.User",
+        related_name="user_saved_cafe_coffees",
+        on_delete=fields.CASCADE,
+    )
+    cafe_coffee = fields.ForeignKeyField(
+        "models.CafeCoffee",
+        related_name="user_saved_cafe_coffees",
+        on_delete=fields.CASCADE,
+    )
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "user_saved_cafe_coffees"
+        unique_together = ("user", "cafe_coffee")
+
+
+class UserSavedCoffee(Model):
+    id = fields.IntField(pk=True)
+    user = fields.ForeignKeyField(
+        "models.User",
+        related_name="user_saved_coffees",
+        on_delete=fields.CASCADE,
+    )
+    coffee = fields.ForeignKeyField(
+        "models.Coffee",
+        related_name="user_saved_coffees",
+        on_delete=fields.CASCADE,
+    )
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "user_saved_coffees"
+        unique_together = ("user", "coffee")
 
 
 Tortoise.init_models(["models"], "models")

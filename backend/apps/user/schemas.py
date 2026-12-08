@@ -1,4 +1,7 @@
-from models import User
+from datetime import datetime
+
+from apps.cafe.schemas import CafeCoffeeResponse, CafeResponse, CoffeeResponse
+from models import CafeCoffee, User, UserCoffeeRating
 from pydantic import BaseModel, Field, field_validator
 from tortoise.contrib.pydantic import pydantic_model_creator
 
@@ -40,25 +43,25 @@ class UpdateUserPayload(BaseModel):
     @field_validator("coffee_preferences", mode="after")
     def update_coffee_preference_case(cls, value):
         if value is not None:
-            return [pref.capitalize() for pref in value]
+            return [pref.title() for pref in value]
         return value
 
     @field_validator("flavour_note_preferences", mode="after")
     def update_flavour_note_preference_case(cls, value):
         if value is not None:
-            return [pref.capitalize() for pref in value]
+            return [pref.title() for pref in value]
         return value
 
     @field_validator("remove_coffee_preferences", mode="after")
     def update_remove_coffee_preference_case(cls, value):
         if value is not None:
-            return [pref.capitalize() for pref in value]
+            return [pref.title() for pref in value]
         return value
 
     @field_validator("remove_flavour_note_preferences", mode="after")
     def update_remove_flavour_note_preference_case(cls, value):
         if value is not None:
-            return [pref.capitalize() for pref in value]
+            return [pref.title() for pref in value]
         return value
 
 
@@ -78,3 +81,101 @@ UserResponse = pydantic_model_creator(
         "coffees",
     ),
 )
+
+
+class AddCoffeeRating(BaseModel):
+    branch: str
+    rating: float = Field(..., ge=0.0, le=5.0)
+    coffee_additions: list[str] | None = Field(None, min_length=1)
+    notes: str | None = Field(None, min_length=1)
+    image_url: str | None = Field(None)
+    tags: list[str] | None = Field(None, min_length=1)
+
+    @field_validator("rating", mode="after")
+    def round_out_rating(cls, value):
+        if value:
+            value = round(value, 1)
+        return value
+
+    @field_validator("branch", mode="after")
+    def capitalise_branch(cls, value):
+        if value:
+            value = value.title()
+        return value
+
+    @field_validator("coffee_additions", mode="after")
+    def update_coffee_additions_case(cls, value):
+        if value is not None:
+            return [ca.title() for ca in value]
+        return value
+
+    @field_validator("tags", mode="after")
+    def update_tags_case(cls, value):
+        if value is not None:
+            return [tag.title() for tag in value]
+        return value
+
+
+class UpdateCoffeeRating(AddCoffeeRating):
+    branch: str | None = Field(None)
+    rating: float | None = Field(None, ge=0.0, le=5.0)
+
+
+_CoffeeRatingResponseBase = pydantic_model_creator(
+    UserCoffeeRating, name="CoffeeRatingResponseBase", exclude=("user", "user_id")
+)
+
+
+class CoffeeRatingResponse(_CoffeeRatingResponseBase):
+    cafe_coffee: CafeCoffeeResponse
+
+
+UserCoffeeRatingResponse = pydantic_model_creator(
+    UserCoffeeRating,
+    name="UserCoffeeRatingResponse",
+    exclude=("user", "user_id", "cafe_coffee", "cafe_coffee_id"),
+)
+
+
+_UserCafeCoffeeRatingResponseBase = pydantic_model_creator(
+    CafeCoffee,
+    name="UserCafeCoffeeRatingResponseBase",
+    include=(
+        "id",
+        "cafe",
+        "coffee",
+        "price",
+        "description",
+        "created_at",
+        "updated_at",
+        "user_coffee_ratings",
+    ),
+)
+
+
+class UserCafeCoffeeRatingResponse(_UserCafeCoffeeRatingResponseBase):
+    cafe: CafeResponse
+    coffee: CoffeeResponse
+    average_rating: float | None = Field(None, ge=0.0, le=5.0)
+    total_ratings: int | None = Field(None)
+    user_coffee_ratings: list[UserCoffeeRatingResponse]  # type: ignore
+
+
+class UpsertRankPayload(BaseModel):
+    rank: int = Field(..., ge=1)
+
+
+class CoffeeRank(BaseModel):
+    class History(BaseModel):
+        rank: int = Field(..., ge=1)
+        created_at: datetime
+
+    value: int = Field(..., ge=1)
+    created_at: datetime
+    updated_at: datetime
+    history: list[History]
+    highest_rank: int = Field(..., ge=1)
+
+
+class UserCoffeeRankResponse(CoffeeResponse):
+    rank: CoffeeRank

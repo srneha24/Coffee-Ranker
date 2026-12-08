@@ -130,12 +130,11 @@ class BulkAddCoffeesToCafePayload(BaseModel):
     coffees: list[AddCoffeeToCafePayload] = Field(..., min_length=1, max_length=10)
 
 
-_AdminCafeCoffeeResponseBase = pydantic_model_creator(
+_AdminCafeCoffeeItemResponseBase = pydantic_model_creator(
     CafeCoffee,
-    name="AdminCafeCoffeeResponseBase",
+    name="AdminCafeCoffeeItemResponseBase",
     include=(
         "id",
-        "cafe",
         "coffee",
         "price",
         "description",
@@ -145,6 +144,13 @@ _AdminCafeCoffeeResponseBase = pydantic_model_creator(
 )
 
 
-class AdminCafeCoffeeResponse(_AdminCafeCoffeeResponseBase):
-    cafe: AdminCafeResponse
+class AdminCafeCoffeeItemResponse(_AdminCafeCoffeeItemResponseBase):
     coffee: AdminCoffeeResponse
+
+
+class AdminCafeCoffeeResponse(AdminCafeCoffeeItemResponse):
+    cafe: AdminCafeResponse
+
+
+class AdminCafeWithCoffeesResponse(AdminCafeResponse):
+    cafe_coffees: list[AdminCafeCoffeeItemResponse]
