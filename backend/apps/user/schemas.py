@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from apps.cafe.schemas import CafeCoffeeResponse, CafeResponse, CoffeeResponse
 from models import CafeCoffee, User, UserCoffeeRating
@@ -85,6 +85,7 @@ UserResponse = pydantic_model_creator(
 
 class AddCoffeeRating(BaseModel):
     branch: str
+    visit_date: date
     rating: float = Field(..., ge=0.0, le=5.0)
     coffee_additions: list[str] | None = Field(None, min_length=1)
     notes: str | None = Field(None, min_length=1)
@@ -118,6 +119,7 @@ class AddCoffeeRating(BaseModel):
 
 class UpdateCoffeeRating(AddCoffeeRating):
     branch: str | None = Field(None)
+    visit_date: date | None = Field(None)
     rating: float | None = Field(None, ge=0.0, le=5.0)
 
 

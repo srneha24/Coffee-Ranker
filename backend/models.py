@@ -3,9 +3,31 @@ from typing import Any
 
 from tortoise import Tortoise, fields
 from tortoise.contrib.postgres.fields import ArrayField
+from tortoise.contrib.postgres.indexes import GinIndex
+from tortoise.exceptions import ConfigurationError
 from tortoise.indexes import Index
 from tortoise.models import Model
 from tortoise.validators import MaxValueValidator, MinValueValidator
+
+
+class _OpClassField(str):
+    """Renders as '"col" gin_trgm_ops' but slices like the bare column name."""
+
+    def __new__(cls, column: str):
+        obj = super().__new__(cls, f'"{column}" gin_trgm_ops')
+        obj.column = column
+        return obj
+
+    def __getitem__(self, key):
+        return self.column[key]
+
+
+class TrigramGinIndex(GinIndex):
+    @property
+    def field_names(self) -> list[str]:
+        if not self.fields:
+            raise ConfigurationError("TrigramGinIndex requires `fields`.")
+        return [_OpClassField(f) for f in self.fields]
 
 
 class User(Model):
@@ -39,6 +61,11 @@ class Cafe(Model):
 
     class Meta:
         table = "cafes"
+        indexes = (
+            TrigramGinIndex(
+                fields=["name"],
+            ),
+        )
 
 
 class Coffee(Model):
@@ -62,6 +89,11 @@ class Coffee(Model):
 
     class Meta:
         table = "coffees"
+        indexes = (
+            TrigramGinIndex(
+                fields=["name"],
+            ),
+        )
 
 
 class CafeCoffee(Model):
@@ -106,6 +138,7 @@ class UserCoffeeRating(Model):
         validators=[MinValueValidator(0.0), MaxValueValidator(5.0)]
     )
     branch = fields.CharField(max_length=100)
+    visit_date = fields.DateField()
     coffee_additions = ArrayField(element_type="text", default=[])
     notes = fields.TextField(null=True)
     image_url = fields.CharField(max_length=255, null=True)
