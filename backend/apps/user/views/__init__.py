@@ -4,6 +4,8 @@ from .coffee import (  # noqa: F401
     get_all_coffee_ratings_view,
     get_coffee_ratings_view,
     get_coffees_ranked_view,
+    get_highest_ranked_coffee_view,
+    get_highest_rated_cafe_coffee_view,
     get_saved_cafe_coffees_view,
     get_saved_coffees_view,
     remove_coffee_from_ranking_view,

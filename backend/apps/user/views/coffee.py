@@ -19,7 +19,7 @@ from models import (
 )
 from tortoise.exceptions import IntegrityError
 from tortoise.expressions import Q
-from tortoise.functions import Avg
+from tortoise.functions import Avg, Count
 from tortoise.query_utils import Prefetch
 from tortoise.transactions import in_transaction
 from utils.attach_data import (
@@ -160,6 +160,42 @@ async def delete_coffee_rating_view(rating_id: int, user_id: int):
 
     await coffee_rating.delete()
     return Response(status_code=204)
+
+
+async def get_highest_rated_cafe_coffee_view(user_id: int):
+    coffee_ratings = await (
+        UserCoffeeRating.filter(user_id=user_id)
+        .group_by("cafe_coffee_id")
+        .annotate(avg_rating=Avg("rating"), total=Count("id"))
+        .order_by("-avg_rating", "-total")
+        .limit(1)
+        .values("cafe_coffee_id", "avg_rating", "total")
+    )
+    highest_rated = (
+        await CafeCoffee.get(id=coffee_ratings[0]["cafe_coffee_id"])
+        .select_related("cafe", "coffee")
+        .prefetch_related(
+            Prefetch(
+                "user_coffee_ratings", queryset=UserCoffeeRating.filter(user_id=user_id)
+            )
+        )
+        if coffee_ratings
+        else None
+    )
+
+    if not highest_rated:
+        raise HTTPException(status_code=404, detail="No coffee ratings found")
+
+    await attach_coffee_data_to_cafe_coffee(
+        cafe_coffees=[highest_rated], user_id=user_id
+    )
+
+    return CustomJSONResponse(
+        message="Cafe coffee ratings retrieved successfully",
+        content=simplify_json(
+            UserCafeCoffeeRatingResponse.model_validate(highest_rated).model_dump()
+        ),
+    )
 
 
 async def save_cafe_coffee_view(cafe_coffee_id: int, user_id: int):
@@ -359,6 +395,28 @@ async def get_coffees_ranked_view(user_id: int):
 
     return CustomJSONResponse(
         message="Ranked coffees retrieved successfully", content=content
+    )
+
+
+async def get_highest_ranked_coffee_view(user_id: int):
+    top_rank = (
+        await UserCoffeeRank.filter(user_id=user_id)
+        .select_related("coffee")
+        .order_by("rank")
+        .first()
+    )
+
+    if not top_rank:
+        raise HTTPException(status_code=404, detail="No ranked coffee found")
+
+    highest_ranked = top_rank.coffee
+    await attach_user_data_to_coffees(coffees=[highest_ranked], user_id=user_id)
+    highest_ranked.rank = top_rank.rank
+    return CustomJSONResponse(
+        message="Top ranked coffee retrieved successfully",
+        content=simplify_json(
+            CoffeeResponse.model_validate(highest_ranked).model_dump()
+        ),
     )
 
 

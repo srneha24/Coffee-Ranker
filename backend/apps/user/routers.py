@@ -14,6 +14,8 @@ from .views import (
     get_all_coffee_ratings_view,
     get_coffee_ratings_view,
     get_coffees_ranked_view,
+    get_highest_ranked_coffee_view,
+    get_highest_rated_cafe_coffee_view,
     get_saved_cafe_coffees_view,
     get_saved_coffees_view,
     get_user_view,
@@ -90,8 +92,15 @@ async def get_saved_cafe_coffees(request: Request):
 
 
 @router.get("/ratings")
-async def get_all_coffee_ratings(request: Request, search: str | None = Query(None, min_length=1)):
+async def get_all_coffee_ratings(
+    request: Request, search: str | None = Query(None, min_length=1)
+):
     return await get_all_coffee_ratings_view(user_id=request.state.user, search=search)
+
+
+@router.get("/ratings/highest")
+async def get_highest_rated_cafe_coffee(request: Request):
+    return await get_highest_rated_cafe_coffee_view(user_id=request.state.user)
 
 
 @router.patch("/ratings/{rating_id}")
@@ -159,3 +168,8 @@ async def trigger_coffee_ranking(request: Request):
 @router.get("/coffees/rank")
 async def get_coffees_ranked(request: Request):
     return await get_coffees_ranked_view(user_id=request.state.user)
+
+
+@router.get("/coffees/ranks/highest")
+async def get_highest_ranked_coffee(request: Request):
+    return await get_highest_ranked_coffee_view(user_id=request.state.user)
