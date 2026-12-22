@@ -6,13 +6,14 @@ from apps.admin.schemas import (
     AdminCoffeeResponse,
 )
 from conf.responses import CustomJSONResponse
-from fastapi import HTTPException
+from fastapi import File, HTTPException
 from models import Cafe, CafeCoffee, Coffee, UserCoffeeRank, UserSavedCoffee
 from tortoise.exceptions import IntegrityError
 from tortoise.expressions import Q
 from tortoise.functions import Avg
 from tortoise.query_utils import Prefetch
 from utils.attach_data import attach_user_data_to_cafe_coffee
+from utils.file_handler import upload_file_to_bucket
 from utils.json_actions import simplify_json
 
 from .schemas import (
@@ -25,6 +26,7 @@ from .schemas import (
     CoffeeResponse,
     CreateCafePayload,
     CreateCoffeePayload,
+    ImageFor,
     UpdateCoffeeInCafePayload,
 )
 
@@ -93,7 +95,8 @@ async def add_coffee_to_cafe_view(
     if not await Cafe.filter(id=cafe_id).exists():
         raise HTTPException(status_code=404, detail="Cafe not found")
 
-    if not await Coffee.filter(id=payload.coffee_id).exists():
+    coffee = await Coffee.get_or_none(id=payload.coffee_id)
+    if not coffee:
         raise HTTPException(status_code=404, detail="Coffee not found")
 
     price = None
@@ -102,10 +105,15 @@ async def add_coffee_to_cafe_view(
         for coffee_price in payload.price:
             price[coffee_price.size.title()] = coffee_price.value
 
+    coffee_name = payload.name
+    if not coffee_name:
+        coffee_name = coffee.name
+
     try:
         cafe_coffee = await CafeCoffee.create(
             cafe_id=cafe_id,
-            coffee_id=payload.coffee_id,
+            coffee=coffee,
+            name=coffee_name,
             price=price,
             description=payload.description,
         )
@@ -238,7 +246,7 @@ async def create_coffee_view(
         name=payload.name,
         description=payload.description,
         is_milk_based=payload.is_milk_based,
-        image_url=payload.image_url,
+        image_id=payload.image_id,
         created_by_id=created_by,
     )
     await coffee.fetch_related("created_by")
@@ -324,4 +332,31 @@ async def get_coffee_view(coffee_id: int, user_id: int):
     return CustomJSONResponse(
         message="Coffee retrieved successfully",
         content=simplify_json(CoffeeResponse.model_validate(coffee).model_dump()),
+    )
+
+
+async def upload_images_view(
+    user_id: int, is_admin: bool, uploaded_file: File, image_for: ImageFor
+):
+    if image_for == ImageFor.USER_CAFE_COFFEE and is_admin:
+        raise HTTPException(
+            status_code=403, detail="Admin is not allowed to upload cafe coffee images"
+        )
+
+    if uploaded_file.content_type not in ("image/jpeg", "image/png"):
+        raise HTTPException(status_code=415, detail="Unsupported file type")
+
+    file_path = (
+        "coffees/"
+        if image_for == ImageFor.COFFEE
+        else f"user_cafe_coffees/{user_id!s}/"
+    )
+    file_id = upload_file_to_bucket(
+        fileobj=uploaded_file.file,
+        file_path=file_path,
+        filename=uploaded_file.filename,
+        content_type=uploaded_file.content_type,
+    )
+    return CustomJSONResponse(
+        message="File uploaded successfully", content={"image_id": file_id}
     )

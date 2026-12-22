@@ -1,7 +1,8 @@
 from apps.cafe.schemas import AddCoffeeToCafePayload, CreateCoffeePayload
 from models import Cafe, CafeCoffee, Coffee, User
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from tortoise.contrib.pydantic import pydantic_model_creator
+from utils.file_handler import get_file_url
 
 
 class CreateUserPayload(BaseModel):
@@ -102,7 +103,7 @@ class UpdateCoffeePayload(BaseModel):
     name: str | None = Field(default=None)
     description: str | None = Field(default=None)
     is_milk_based: Coffee.IsMilkBased | None = Field(default=None)
-    image_url: str | None = Field(default=None)
+    image_id: str | None = Field(default=None)
 
     @field_validator("name", mode="after")
     def capitalise_name(cls, value):
@@ -117,13 +118,23 @@ _AdminCoffeeResponseBase = pydantic_model_creator(
     exclude=(
         "cafe_coffees",
         "user_coffee_ranks",
+        "user_saved_coffees",
     ),
 )
 
 
 class AdminCoffeeResponse(_AdminCoffeeResponseBase):
+    image_id: str | None = Field(None, exclude=True)
+    image_url: str | None = Field(None)
     created_by: CreatedByUserResponse  # type: ignore
     is_milk_based: Coffee.IsMilkBased
+
+    @model_validator(mode="after")
+    def set_image_url(self):
+        if self.image_id:
+            self.image_url = get_file_url(key=self.image_id)
+    
+        return self
 
 
 class BulkAddCoffeesToCafePayload(BaseModel):
@@ -136,6 +147,7 @@ _AdminCafeCoffeeItemResponseBase = pydantic_model_creator(
     include=(
         "id",
         "coffee",
+        "name",
         "price",
         "description",
         "created_at",

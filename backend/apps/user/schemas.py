@@ -2,8 +2,9 @@ from datetime import date, datetime
 
 from apps.cafe.schemas import CafeCoffeeResponse, CafeResponse, CoffeeResponse
 from models import CafeCoffee, User, UserCoffeeRating
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from tortoise.contrib.pydantic import pydantic_model_creator
+from utils.file_handler import get_file_url
 
 
 class UpdatePasswordPayload(BaseModel):
@@ -89,7 +90,7 @@ class AddCoffeeRating(BaseModel):
     rating: float = Field(..., ge=0.0, le=5.0)
     coffee_additions: list[str] | None = Field(None, min_length=1)
     notes: str | None = Field(None, min_length=1)
-    image_url: str | None = Field(None)
+    image_id: str | None = Field(None)
     tags: list[str] | None = Field(None, min_length=1)
 
     @field_validator("rating", mode="after")
@@ -130,13 +131,30 @@ _CoffeeRatingResponseBase = pydantic_model_creator(
 
 class CoffeeRatingResponse(_CoffeeRatingResponseBase):
     cafe_coffee: CafeCoffeeResponse
+    image_id: str | None = Field(None, exclude=True)
+    image_url: str | None = Field(None)
+
+    @model_validator(mode="after")
+    def set_image_url(self):
+        if self.image_id:
+            self.image_url = get_file_url(key=self.image_id)
 
 
-UserCoffeeRatingResponse = pydantic_model_creator(
+_UserCoffeeRatingResponseBase = pydantic_model_creator(
     UserCoffeeRating,
-    name="UserCoffeeRatingResponse",
+    name="UserCoffeeRatingResponseBase",
     exclude=("user", "user_id", "cafe_coffee", "cafe_coffee_id"),
 )
+
+
+class UserCoffeeRatingResponse(_UserCoffeeRatingResponseBase):
+    image_id: str | None = Field(None, exclude=True)
+    image_url: str | None = Field(None)
+
+    @model_validator(mode="after")
+    def set_image_url(self):
+        if self.image_id:
+            self.image_url = get_file_url(key=self.image_id)
 
 
 _UserCafeCoffeeRatingResponseBase = pydantic_model_creator(

@@ -1,11 +1,14 @@
+from typing import Annotated
+
 from conf.permissions import IsAppUser, IsAuthenticated
-from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi import APIRouter, Depends, File, Path, Query, Request, UploadFile
 
 from .schemas import (
     AddBranchToCafe,
     AddCoffeeToCafePayload,
     CreateCafePayload,
     CreateCoffeePayload,
+    ImageFor,
     UpdateCoffeeInCafePayload,
 )
 from .views import (
@@ -20,6 +23,7 @@ from .views import (
     get_coffees_in_cafe_view,
     get_coffees_view,
     update_coffee_in_cafe_view,
+    upload_images_view,
 )
 
 router = APIRouter(
@@ -130,4 +134,18 @@ async def get_coffee(request: Request, coffee_id: int = Path(...)):
 async def create_coffee(request: Request, payload: CreateCoffeePayload):
     return await create_coffee_view(
         payload=payload, created_by=request.state.user, is_admin=request.state.is_admin
+    )
+
+
+@auth_level_router.post("/upload")
+async def upload_images(
+    request: Request,
+    file: Annotated[UploadFile, File()],
+    image_for: Annotated[ImageFor, Query(...)],
+):
+    return await upload_images_view(
+        user_id=request.state.user,
+        is_admin=request.state.is_admin,
+        uploaded_file=file,
+        image_for=image_for,
     )

@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "boto3>=1.44.21",
     "fastapi[standard]>=0.165.2",
     "pwdlib[argon2]>=0.4.2",
     "pyjwt>=2.15.1",

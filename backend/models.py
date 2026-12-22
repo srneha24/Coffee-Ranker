@@ -80,7 +80,7 @@ class Coffee(Model):
     is_milk_based = fields.CharEnumField(
         enum_type=IsMilkBased, max_length=20, default=IsMilkBased.NO
     )
-    image_url = fields.CharField(max_length=255, null=True)
+    image_id = fields.CharField(max_length=255, null=True)
     created_by = fields.ForeignKeyField(
         "models.User", related_name="coffees", on_delete=fields.CASCADE
     )
@@ -110,6 +110,7 @@ class CafeCoffee(Model):
         on_delete=fields.CASCADE,
         db_index=True,
     )
+    name = fields.CharField(max_length=100)
     price: fields.JSONField[dict[str, float]] = fields.JSONField(default=dict)
     description = fields.TextField(null=True)
     created_at = fields.DatetimeField(auto_now_add=True)
@@ -118,6 +119,11 @@ class CafeCoffee(Model):
     class Meta:
         table = "cafe_coffees"
         unique_together = ("cafe", "coffee")
+        indexes = (
+            TrigramGinIndex(
+                fields=["name"],
+            ),
+        )
 
 
 class UserCoffeeRating(Model):
@@ -141,7 +147,7 @@ class UserCoffeeRating(Model):
     visit_date = fields.DateField()
     coffee_additions = ArrayField(element_type="text", default=[])
     notes = fields.TextField(null=True)
-    image_url = fields.CharField(max_length=255, null=True)
+    image_id = fields.CharField(max_length=255, null=True)
     sleep_quality = fields.IntField(
         null=True, validators=[MinValueValidator(1), MaxValueValidator(10)]
     )

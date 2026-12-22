@@ -1,6 +1,9 @@
+from enum import Enum
+
 from models import Cafe, CafeCoffee, Coffee
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from tortoise.contrib.pydantic import pydantic_model_creator
+from utils.file_handler import get_file_url
 
 
 class CreateCafePayload(BaseModel):
@@ -49,7 +52,7 @@ class CreateCoffeePayload(BaseModel):
     name: str
     description: str
     is_milk_based: Coffee.IsMilkBased = Field(default=Coffee.IsMilkBased.NO)
-    image_url: str | None = Field(default=None)
+    image_id: str | None = Field(default=None)
 
     @field_validator("name", mode="after")
     def capitalise_name(cls, value):
@@ -72,10 +75,19 @@ _CoffeeResponseBase = pydantic_model_creator(
 
 
 class CoffeeResponse(_CoffeeResponseBase):
+    image_id: str | None = Field(None, exclude=True)
+    image_url: str | None = Field(None)
     is_milk_based: Coffee.IsMilkBased
     rank: int | None = Field(None, ge=1)
     average_rating: float | None = Field(None, ge=0.0, le=5.0)
     is_saved: bool | None = Field(None)
+
+    @model_validator(mode="after")
+    def set_image_url(self):
+        if self.image_id:
+            self.image_url = get_file_url(key=self.image_id)
+
+        return self
 
 
 class _CafeCoffeePrice(BaseModel):
@@ -85,6 +97,7 @@ class _CafeCoffeePrice(BaseModel):
 
 class AddCoffeeToCafePayload(BaseModel):
     coffee_id: int
+    name: str | None = Field(default=None, min_length=1)
     price: list[_CafeCoffeePrice] | None = Field(default=None, min_length=1)
     description: str | None = Field(default=None)
 
@@ -100,6 +113,7 @@ _CafeCoffeeItemResponseBase = pydantic_model_creator(
     include=(
         "id",
         "coffee",
+        "name",
         "price",
         "description",
         "created_at",
@@ -121,3 +135,8 @@ class CafeCoffeeResponse(CafeCoffeeItemResponse):
 
 class CafeWithCoffeesResponse(CafeResponse):
     cafe_coffees: list[CafeCoffeeItemResponse]
+
+
+class ImageFor(str, Enum):
+    COFFEE = "coffee"
+    USER_CAFE_COFFEE = "user_cafe_coffee"

@@ -166,10 +166,15 @@ async def bulk_add_coffee_to_cafe_view(
             for coffee_price in payload_coffee.price:
                 price[coffee_price.size.title()] = coffee_price.value
 
+        coffee_name = payload_coffee.name
+        if not coffee_name:
+            coffee_name = coffee.name
+
         coffees_to_add.append(
             CafeCoffee(
                 cafe=cafe,
                 coffee=coffee,
+                name=coffee_name,
                 price=price,
                 description=payload_coffee.description,
             )
@@ -200,7 +205,7 @@ async def bulk_create_coffee_view(payload: BulkCreateCoffeesPayload, created_by:
                 name=coffee.name,
                 description=coffee.description,
                 is_milk_based=coffee.is_milk_based,
-                image_url=coffee.image_url,
+                image_id=coffee.image_id,
                 created_by_id=created_by,
             )
             for coffee in payload.coffees
