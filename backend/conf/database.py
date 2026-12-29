@@ -3,19 +3,24 @@ from functools import partial
 from tortoise.config import AppConfig, ConnectionConfig, TortoiseConfig
 from tortoise.contrib.fastapi import RegisterTortoise
 
-from conf.settings import DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USER
+from conf.settings import DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USER, ENVIRONMENT
+
+_db_config = {
+    "host": DB_HOST,
+    "port": DB_PORT,
+    "user": DB_USER,
+    "password": DB_PASSWORD,
+    "database": DB_NAME,
+}
+
+if ENVIRONMENT == "prod":
+    _db_config["ssl"] = "require"
 
 TORTOISE_ORM = TortoiseConfig(
     connections={
         "default": ConnectionConfig(
             engine="tortoise.backends.asyncpg",
-            credentials={
-                "host": DB_HOST,
-                "port": DB_PORT,
-                "user": DB_USER,
-                "password": DB_PASSWORD,
-                "database": DB_NAME,
-            },
+            credentials=_db_config,
         ),
     },
     apps={

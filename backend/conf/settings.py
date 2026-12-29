@@ -12,6 +12,7 @@ JWT_ALGO = "HS256"
 ACCESS_TTL = timedelta(minutes=60)
 REFRESH_TTL = timedelta(days=7)
 PUBLIC_PATHS = {"/health", "/docs", "/redoc", "/openapi.json"}
+ENVIRONMENT = os.getenv("ENVIRONMENT")
 
 
 # URLs

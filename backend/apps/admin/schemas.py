@@ -27,6 +27,8 @@ _UserAdminResponseBase = pydantic_model_creator(
         "created_users",
         "cafes",
         "coffees",
+        "user_saved_cafe_coffees",
+        "user_saved_coffees",
     ),
 )
 
