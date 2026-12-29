@@ -23,6 +23,7 @@ from tortoise.functions import Avg, Count
 from tortoise.query_utils import Prefetch
 from tortoise.transactions import in_transaction
 from utils.attach_data import (
+    attach_coffee_and_rating_data_to_cafe_coffee,
     attach_coffee_data_to_cafe_coffee,
     attach_user_data_to_cafe_coffee,
     attach_user_data_to_coffees,
@@ -114,7 +115,9 @@ async def get_all_coffee_ratings_view(user_id: int, search: str | None):
             Q(cafe__name__icontains=search) | Q(coffee__name__icontains=search)
         )
     cafe_coffees = await cafe_coffees
-    await attach_coffee_data_to_cafe_coffee(cafe_coffees=cafe_coffees, user_id=user_id)
+    await attach_coffee_and_rating_data_to_cafe_coffee(
+        cafe_coffees=cafe_coffees, user_id=user_id
+    )
     return CustomJSONResponse(
         message="Cafe coffee ratings retrieved successfully",
         content=[
