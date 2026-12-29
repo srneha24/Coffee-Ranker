@@ -139,6 +139,8 @@ class CoffeeRatingResponse(_CoffeeRatingResponseBase):
         if self.image_id:
             self.image_url = get_file_url(key=self.image_id)
 
+        return self
+
 
 _UserCoffeeRatingResponseBase = pydantic_model_creator(
     UserCoffeeRating,
@@ -155,6 +157,8 @@ class UserCoffeeRatingResponse(_UserCoffeeRatingResponseBase):
     def set_image_url(self):
         if self.image_id:
             self.image_url = get_file_url(key=self.image_id)
+            
+        return self
 
 
 _UserCafeCoffeeRatingResponseBase = pydantic_model_creator(
