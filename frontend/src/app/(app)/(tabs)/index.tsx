@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import Svg, { Polygon } from 'react-native-svg';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
@@ -90,11 +91,7 @@ export default function HomepageScreen() {
         Your Coffee Highlights
       </Text>
 
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.card, borderColor: colors.border },
-        ]}>
+      <View style={styles.highlightSection}>
         <View style={styles.cardHeader}>
           <Ionicons name="trophy" size={20} color={colors.secondary} />
           <Text style={[styles.cardLabel, { color: colors.secondary }]}>
@@ -102,59 +99,57 @@ export default function HomepageScreen() {
           </Text>
         </View>
 
-        {highestCoffee ? (
-          <Pressable
-            onPress={() => router.push(`/(app)/coffee/${highestCoffee.id}`)}
-            style={styles.highlightRow}>
-            {highestCoffee.image_url ? (
-              <Image
-                source={{ uri: highestCoffee.image_url }}
-                style={styles.image}
-                contentFit="cover"
+        <HexagonCard backgroundColor={colors.card} borderColor={colors.border}>
+          {highestCoffee ? (
+            <Pressable
+              onPress={() => router.push(`/(app)/coffee/${highestCoffee.id}`)}
+              style={styles.highlightRow}>
+              {highestCoffee.image_url ? (
+                <Image
+                  source={{ uri: highestCoffee.image_url }}
+                  style={styles.image}
+                  contentFit="cover"
+                />
+              ) : (
+                <View
+                  style={[
+                    styles.imagePlaceholder,
+                    { backgroundColor: colors.backgroundElement },
+                  ]}>
+                  <Ionicons name="cafe" size={28} color={colors.primary} />
+                </View>
+              )}
+              <View style={styles.highlightInfo}>
+                <Text style={[styles.highlightTitle, { color: colors.text }]}>
+                  {highestCoffee.name}
+                </Text>
+                <Text
+                  style={[styles.highlightDesc, { color: colors.textSecondary }]}
+                  numberOfLines={2}>
+                  {highestCoffee.description}
+                </Text>
+                <View style={styles.badgeRow}>
+                  <RankBadge rank={highestCoffee.rank} />
+                  <RatingBadge rating={highestCoffee.average_rating} />
+                </View>
+              </View>
+            </Pressable>
+          ) : (
+            <View style={styles.emptyCard}>
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                You have not ranked any coffees yet.
+              </Text>
+              <BrandButton
+                title="Explore Coffees"
+                variant="outline"
+                onPress={() => router.push('/(app)/(tabs)/coffee')}
               />
-            ) : (
-              <View
-                style={[
-                  styles.imagePlaceholder,
-                  { backgroundColor: colors.backgroundElement },
-                ]}>
-                <Ionicons name="cafe" size={28} color={colors.primary} />
-              </View>
-            )}
-            <View style={styles.highlightInfo}>
-              <Text style={[styles.highlightTitle, { color: colors.text }]}>
-                {highestCoffee.name}
-              </Text>
-              <Text
-                style={[styles.highlightDesc, { color: colors.textSecondary }]}
-                numberOfLines={2}>
-                {highestCoffee.description}
-              </Text>
-              <View style={styles.badgeRow}>
-                <RankBadge rank={highestCoffee.rank} />
-                <RatingBadge rating={highestCoffee.average_rating} />
-              </View>
             </View>
-          </Pressable>
-        ) : (
-          <View style={styles.emptyCard}>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              You have not ranked any coffees yet.
-            </Text>
-            <BrandButton
-              title="Explore Coffees"
-              variant="outline"
-              onPress={() => router.push('/(app)/(tabs)/coffee')}
-            />
-          </View>
-        )}
+          )}
+        </HexagonCard>
       </View>
 
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.card, borderColor: colors.border },
-        ]}>
+      <View style={styles.highlightSection}>
         <View style={styles.cardHeader}>
           <Ionicons name="star" size={20} color={colors.danger} />
           <Text style={[styles.cardLabel, { color: colors.danger }]}>
@@ -162,41 +157,72 @@ export default function HomepageScreen() {
           </Text>
         </View>
 
-        {highestCafeCoffee ? (
-          <Pressable
-            onPress={() =>
-              router.push(
-                `/(app)/cafe/${highestCafeCoffee.cafe.id}/coffee/${highestCafeCoffee.coffee.id}`
-              )
-            }
-            style={styles.highlightInfo}>
-            <Text style={[styles.highlightTitle, { color: colors.text }]}>
-              {highestCafeCoffee.coffee.name}
-            </Text>
-            <Text style={[styles.cafeName, { color: colors.primary }]}>
-              at {highestCafeCoffee.cafe.name}
-            </Text>
-            <View style={styles.badgeRow}>
-              <RatingBadge rating={highestCafeCoffee.average_rating} />
-              <Text style={[styles.totalText, { color: colors.textSecondary }]}>
-                {highestCafeCoffee.total_ratings ?? 0} rating(s)
+        <HexagonCard backgroundColor={colors.card} borderColor={colors.border}>
+          {highestCafeCoffee ? (
+            <Pressable
+              onPress={() =>
+                router.push(
+                  `/(app)/cafe/${highestCafeCoffee.cafe.id}/coffee/${highestCafeCoffee.coffee.id}`
+                )
+              }
+              style={styles.highlightInfo}>
+              <Text style={[styles.highlightTitle, { color: colors.text }]}>
+                {highestCafeCoffee.coffee.name}
               </Text>
+              <Text style={[styles.cafeName, { color: colors.primary }]}>
+                at {highestCafeCoffee.cafe.name}
+              </Text>
+              <View style={styles.badgeRow}>
+                <RatingBadge rating={highestCafeCoffee.average_rating} />
+                <Text
+                  style={[styles.totalText, { color: colors.textSecondary }]}>
+                  {highestCafeCoffee.total_ratings ?? 0} rating(s)
+                </Text>
+              </View>
+            </Pressable>
+          ) : (
+            <View style={styles.emptyCard}>
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                You have not rated any cafe coffees yet.
+              </Text>
+              <BrandButton
+                title="Explore Cafes"
+                variant="outline"
+                onPress={() => router.push('/(app)/(tabs)/cafe')}
+              />
             </View>
-          </Pressable>
-        ) : (
-          <View style={styles.emptyCard}>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              You have not rated any cafe coffees yet.
-            </Text>
-            <BrandButton
-              title="Explore Cafes"
-              variant="outline"
-              onPress={() => router.push('/(app)/(tabs)/cafe')}
-            />
-          </View>
-        )}
+          )}
+        </HexagonCard>
       </View>
     </ScrollView>
+  );
+}
+
+function HexagonCard({
+  backgroundColor,
+  borderColor,
+  children,
+}: {
+  backgroundColor: string;
+  borderColor: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={styles.card}>
+      <Svg
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none">
+        <Polygon
+          points="14,1 86,1 99,50 86,99 14,99 1,50"
+          fill={backgroundColor}
+          stroke={borderColor}
+          strokeWidth="1.5"
+        />
+      </Svg>
+      <View style={styles.cardContent}>{children}</View>
+    </View>
   );
 }
 
@@ -210,9 +236,17 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   card: {
-    borderWidth: 1,
-    borderRadius: Radii.large,
-    padding: Spacing.three,
+    position: 'relative',
+  },
+  highlightSection: {
+    gap: Spacing.two,
+    marginBottom: Spacing.two,
+  },
+  cardContent: {
+    minHeight: 164,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.five + Spacing.one * 4,
+    paddingVertical: Spacing.four,
     gap: Spacing.three,
   },
   cardHeader: {
@@ -262,6 +296,7 @@ const styles = StyleSheet.create({
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: Spacing.two,
     marginTop: Spacing.one,
   },

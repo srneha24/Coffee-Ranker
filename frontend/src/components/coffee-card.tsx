@@ -1,8 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import {
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
+import { saveCoffee, unsaveCoffee } from '@/api/users';
 import { RankBadge, RatingBadge } from '@/components/ui/badges';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -11,22 +19,49 @@ import type { Coffee } from '@/types/api';
 interface CoffeeCardProps {
   coffee: Coffee;
   onPress: () => void;
+  onSaveChange?: (isSaved: boolean) => void;
+  layout?: 'row' | 'grid';
 }
 
-const MILK_LABEL: Record<Coffee['is_milk_based'], string> = {
-  yes: 'Milk-based',
-  no: 'Black / No milk',
-  partially: 'Optional milk',
-};
-
-export function CoffeeCard({ coffee, onPress }: CoffeeCardProps) {
+export function CoffeeCard({
+  coffee,
+  onPress,
+  onSaveChange,
+  layout = 'row',
+}: CoffeeCardProps) {
   const colors = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
+  const gridCardWidth = (windowWidth - Spacing.three * 2 - Spacing.two) / 2;
+  const [isSaved, setIsSaved] = useState(Boolean(coffee.is_saved));
+  const [isSaving, setIsSaving] = useState(false);
+
+  const toggleSaved = async (event: { stopPropagation: () => void }) => {
+    event.stopPropagation();
+    if (isSaving) return;
+
+    setIsSaving(true);
+    try {
+      if (isSaved) {
+        await unsaveCoffee(coffee.id);
+      } else {
+        await saveCoffee(coffee.id);
+      }
+      setIsSaved(!isSaved);
+      onSaveChange?.(!isSaved);
+    } catch {
+      Alert.alert('Unable to update saved coffee', 'Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
+    <>
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
+        layout === 'grid' ? [styles.gridCard, { width: gridCardWidth }] : null,
         {
           backgroundColor: colors.card,
           borderColor: colors.border,
@@ -36,52 +71,59 @@ export function CoffeeCard({ coffee, onPress }: CoffeeCardProps) {
       {coffee.image_url ? (
         <Image
           source={{ uri: coffee.image_url }}
-          style={styles.thumbnail}
+          style={layout === 'grid' ? styles.gridThumbnail : styles.thumbnail}
           contentFit="cover"
         />
       ) : (
         <View
           style={[
             styles.placeholder,
+            layout === 'grid' ? styles.gridThumbnail : null,
             { backgroundColor: colors.backgroundElement },
           ]}>
           <Ionicons name="cafe" size={26} color={colors.primary} />
         </View>
       )}
 
-      <View style={styles.content}>
+      <View style={[styles.content, layout === 'grid' ? styles.gridContent : null]}>
         <View style={styles.titleRow}>
           <Text
             style={[styles.title, { color: colors.text }]}
             numberOfLines={1}>
             {coffee.name}
           </Text>
-          {coffee.is_saved ? (
-            <Ionicons name="bookmark" size={16} color={colors.accent} />
-          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isSaved ? 'Unsave coffee' : 'Save coffee'}
+            disabled={isSaving}
+            hitSlop={8}
+            onPress={toggleSaved}>
+            <Ionicons
+              name={isSaved ? 'bookmark' : 'bookmark-outline'}
+              size={20}
+              color={isSaved ? colors.accent : colors.textSecondary}
+            />
+          </Pressable>
         </View>
 
-        <Text
-          style={[styles.description, { color: colors.textSecondary }]}
-          numberOfLines={2}>
-          {coffee.description}
-        </Text>
-
         <View style={styles.metaRow}>
-          <View
-            style={[
-              styles.milkTag,
-              { backgroundColor: colors.backgroundElement },
-            ]}>
-            <Text style={[styles.milkText, { color: colors.textSecondary }]}>
-              {MILK_LABEL[coffee.is_milk_based]}
-            </Text>
-          </View>
+          {coffee.is_milk_based !== 'no' ? (
+            <View
+              style={[
+                styles.milkTag,
+                { backgroundColor: colors.backgroundElement },
+              ]}>
+              <Text style={[styles.milkText, { color: colors.textSecondary }]}>
+                {coffee.is_milk_based === 'partially' ? '◓🥛' : '🥛'}
+              </Text>
+            </View>
+          ) : null}
           <RankBadge rank={coffee.rank} />
           <RatingBadge rating={coffee.average_rating} />
         </View>
       </View>
     </Pressable>
+    </>
   );
 }
 
@@ -94,10 +136,19 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     alignItems: 'center',
   },
+  gridCard: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
   thumbnail: {
     width: 68,
     height: 68,
     borderRadius: Radii.small,
+  },
+  gridThumbnail: {
+    width: '100%',
+    height: undefined,
+    aspectRatio: 1.4,
   },
   placeholder: {
     width: 68,
@@ -110,6 +161,9 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: Spacing.one + 2,
   },
+  gridContent: {
+    width: '100%',
+  },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -120,10 +174,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     flex: 1,
-  },
-  description: {
-    fontSize: 13,
-    lineHeight: 18,
   },
   metaRow: {
     flexDirection: 'row',

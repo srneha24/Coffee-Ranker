@@ -1,10 +1,17 @@
-import { DarkTheme, DefaultTheme, Slot, ThemeProvider, router, useSegments } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Slot,
+  ThemeProvider,
+  router,
+  useSegments,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import React, { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
-
 import { LoadingState } from '@/components/ui/state-views';
 import { AuthProvider, useAuth } from '@/context/auth-context';
+import { ThemePreferenceProvider } from '@/context/theme-preference-context';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -53,13 +60,21 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  return (
+    <ThemePreferenceProvider>
+      <AuthProvider>
+        <AppTheme />
+      </AuthProvider>
+    </ThemePreferenceProvider>
+  );
+}
+
+function AppTheme() {
   const colorScheme = useColorScheme();
 
   return (
-    <AuthProvider>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <RootNavigator />
-      </ThemeProvider>
-    </AuthProvider>
+    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <RootNavigator />
+    </ThemeProvider>
   );
 }

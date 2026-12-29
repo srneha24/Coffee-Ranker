@@ -131,6 +131,7 @@ export interface UserCoffeeRating {
   branch: string;
   visit_date: string;
   rating: number;
+  sleep_quality: number | null;
   coffee_additions: string[] | null;
   notes: string | null;
   tags: string[] | null;
@@ -170,6 +171,7 @@ export interface UpdateCoffeeRatingPayload {
   branch?: string;
   visit_date?: string;
   rating?: number;
+  sleep_quality?: number | null;
   coffee_additions?: string[];
   notes?: string;
   image_id?: string;

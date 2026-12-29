@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
@@ -94,11 +93,6 @@ export default function SavedCafeCoffeesScreen() {
                 </Text>
                 <RatingBadge rating={cafeCoffee.average_rating} />
               </View>
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={colors.textSecondary}
-              />
             </Pressable>
           ))}
         </View>

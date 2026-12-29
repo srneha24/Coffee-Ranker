@@ -3,22 +3,25 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
+  Alert,
   Modal,
   Pressable,
   RefreshControl,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
 import { addBranchToCafe, getCoffeesInCafe } from '@/api/cafes';
 import { ApiError } from '@/api/client';
+import { saveCafeCoffee, unsaveCafeCoffee } from '@/api/users';
 import { RatingBadge } from '@/components/ui/badges';
 import { BrandButton } from '@/components/ui/brand-button';
 import { BrandInput } from '@/components/ui/brand-input';
 import { SearchBar } from '@/components/ui/search-bar';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
-import { Radii, Spacing } from '@/constants/theme';
+import { BottomTabInset, Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { CafeCoffeeItem, CafeWithCoffees } from '@/types/api';
 
@@ -37,6 +40,8 @@ export default function CafeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const cafeId = Number(id);
   const colors = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
+  const coffeeCardWidth = (windowWidth - Spacing.three * 2 - Spacing.two) / 2;
 
   const [cafe, setCafe] = useState<CafeWithCoffees | null>(null);
   const [search, setSearch] = useState('');
@@ -45,9 +50,11 @@ export default function CafeDetailScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const [isBranchModalOpen, setIsBranchModalOpen] = useState(false);
+  const [areAddOptionsVisible, setAreAddOptionsVisible] = useState(false);
   const [branchName, setBranchName] = useState('');
   const [branchError, setBranchError] = useState<string | null>(null);
   const [isBranchSubmitting, setIsBranchSubmitting] = useState(false);
+  const [savingCafeCoffeeIds, setSavingCafeCoffeeIds] = useState<number[]>([]);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300);
@@ -103,6 +110,41 @@ export default function CafeDetailScreen() {
     }
   };
 
+  const toggleCafeCoffeeSaved = async (
+    item: CafeCoffeeItem,
+    event: { stopPropagation: () => void }
+  ) => {
+    event.stopPropagation();
+    if (savingCafeCoffeeIds.includes(item.id)) return;
+
+    setSavingCafeCoffeeIds((currentIds) => [...currentIds, item.id]);
+    try {
+      if (item.is_saved) {
+        await unsaveCafeCoffee(item.id);
+      } else {
+        await saveCafeCoffee(item.id);
+      }
+      setCafe((currentCafe) =>
+        currentCafe
+          ? {
+              ...currentCafe,
+              cafe_coffees: currentCafe.cafe_coffees.map((cafeCoffee) =>
+                cafeCoffee.id === item.id
+                  ? { ...cafeCoffee, is_saved: !item.is_saved }
+                  : cafeCoffee
+              ),
+            }
+          : currentCafe
+      );
+    } catch {
+      Alert.alert('Unable to update saved coffee', 'Please try again.');
+    } finally {
+      setSavingCafeCoffeeIds((currentIds) =>
+        currentIds.filter((cafeCoffeeId) => cafeCoffeeId !== item.id)
+      );
+    }
+  };
+
   if (isLoading && !cafe) {
     return <LoadingState message="Loading cafe..." />;
   }
@@ -124,6 +166,7 @@ export default function CafeDetailScreen() {
       }
       style={({ pressed }) => [
         styles.coffeeRow,
+        { width: coffeeCardWidth },
         {
           backgroundColor: colors.card,
           borderColor: colors.border,
@@ -135,9 +178,22 @@ export default function CafeDetailScreen() {
           <Text style={[styles.coffeeName, { color: colors.text }]}>
             {item.name}
           </Text>
-          {item.is_saved ? (
-            <Ionicons name="bookmark" size={16} color={colors.accent} />
-          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              item.is_saved ? 'Unsave cafe coffee' : 'Save cafe coffee'
+            }
+            disabled={savingCafeCoffeeIds.includes(item.id)}
+            hitSlop={8}
+            onPress={(event) => toggleCafeCoffeeSaved(item, event)}>
+            <Ionicons
+              name={item.is_saved ? 'bookmark' : 'bookmark-outline'}
+              size={20}
+              color={
+                item.is_saved ? colors.accent : colors.textSecondary
+              }
+            />
+          </Pressable>
         </View>
         <Text style={[styles.priceText, { color: colors.textSecondary }]}>
           {formatPrices(item.price)}
@@ -151,16 +207,18 @@ export default function CafeDetailScreen() {
           ) : null}
         </View>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
     </Pressable>
   );
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
+        key="cafe-coffee-grid-2-columns"
         data={cafe.cafe_coffees}
+        numColumns={2}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
+        columnWrapperStyle={styles.coffeeGridRow}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -174,40 +232,28 @@ export default function CafeDetailScreen() {
               {cafe.name}
             </Text>
 
-            <View style={styles.branchRow}>
-              {cafe.branches.map((branch) => (
-                <View
-                  key={branch}
-                  style={[
-                    styles.branchChip,
-                    { backgroundColor: colors.backgroundElement },
-                  ]}>
-                  <Text
+            <View style={styles.branchesSection}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                Branches
+              </Text>
+              <View style={styles.branchRow}>
+                {cafe.branches.map((branch) => (
+                  <View
+                    key={branch}
                     style={[
-                      styles.branchText,
-                      { color: colors.textSecondary },
+                      styles.branchChip,
+                      { backgroundColor: colors.backgroundElement },
                     ]}>
-                    {branch}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.actionRow}>
-              <BrandButton
-                title="Add Branch"
-                variant="outline"
-                onPress={() => {
-                  setBranchError(null);
-                  setIsBranchModalOpen(true);
-                }}
-                style={styles.flexButton}
-              />
-              <BrandButton
-                title="Add Coffee"
-                onPress={() => router.push(`/(app)/cafe/${cafe.id}/add-coffee`)}
-                style={styles.flexButton}
-              />
+                    <Text
+                      style={[
+                        styles.branchText,
+                        { color: colors.textSecondary },
+                      ]}>
+                      {branch}
+                    </Text>
+                  </View>
+                ))}
+              </View>
             </View>
 
             <SearchBar
@@ -226,6 +272,58 @@ export default function CafeDetailScreen() {
           />
         }
       />
+
+      {areAddOptionsVisible ? (
+        <View style={styles.addOptions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setAreAddOptionsVisible(false);
+              setBranchError(null);
+              setIsBranchModalOpen(true);
+            }}
+            style={({ pressed }) => [
+              styles.addOption,
+              { backgroundColor: colors.card, opacity: pressed ? 0.8 : 1 },
+            ]}>
+            <Text style={[styles.addOptionText, { color: colors.text }]}>
+              ⛫ Add Branch
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setAreAddOptionsVisible(false);
+              router.push(`/(app)/cafe/${cafe.id}/add-coffee`);
+            }}
+            style={({ pressed }) => [
+              styles.addOption,
+              { backgroundColor: colors.card, opacity: pressed ? 0.8 : 1 },
+            ]}>
+            <Text style={[styles.addOptionText, { color: colors.text }]}>
+              ☕︎ Add Coffee
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={areAddOptionsVisible ? 'Close add options' : 'Add'}
+        onPress={() => setAreAddOptionsVisible((visible) => !visible)}
+        style={({ pressed }) => [
+          styles.addButton,
+          {
+            backgroundColor: colors.primary,
+            opacity: pressed ? 0.8 : 1,
+          },
+        ]}>
+        <Ionicons
+          name={areAddOptionsVisible ? 'close' : 'add'}
+          size={30}
+          color={colors.onPrimary}
+        />
+      </Pressable>
 
       <Modal
         visible={isBranchModalOpen}
@@ -277,6 +375,10 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.two,
     flexGrow: 1,
+    paddingBottom: 100,
+  },
+  coffeeGridRow: {
+    gap: Spacing.two,
   },
   header: {
     gap: Spacing.three,
@@ -285,6 +387,13 @@ const styles = StyleSheet.create({
   cafeTitle: {
     fontSize: 24,
     fontWeight: '800',
+  },
+  branchesSection: {
+    gap: Spacing.two,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '700',
   },
   branchRow: {
     flexDirection: 'row',
@@ -307,16 +416,44 @@ const styles = StyleSheet.create({
   flexButton: {
     flex: 1,
   },
-  coffeeRow: {
-    flexDirection: 'row',
+  addOptions: {
+    position: 'absolute',
+    right: Spacing.three + 56 + Spacing.two,
+    bottom: BottomTabInset + Spacing.three,
+    gap: Spacing.two,
+    alignItems: 'flex-end',
+  },
+  addOption: {
+    borderRadius: Radii.pill,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.two + 2,
+    elevation: 4,
+  },
+  addOptionText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  addButton: {
+    position: 'absolute',
+    right: Spacing.three,
+    bottom: BottomTabInset + Spacing.three,
+    width: 56,
+    height: 56,
+    borderRadius: Radii.pill,
     alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+  },
+  coffeeRow: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
     borderWidth: 1,
     borderRadius: Radii.medium,
     padding: Spacing.three,
     gap: Spacing.two,
   },
   coffeeRowInfo: {
-    flex: 1,
+    width: '100%',
     gap: Spacing.one,
   },
   titleRow: {

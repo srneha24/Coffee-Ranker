@@ -1,13 +1,19 @@
 import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { getCafes } from '@/api/cafes';
 import { CafeCard } from '@/components/cafe-card';
-import { BrandButton } from '@/components/ui/brand-button';
 import { SearchBar } from '@/components/ui/search-bar';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
-import { Spacing } from '@/constants/theme';
+import { BottomTabInset, Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Cafe } from '@/types/api';
 
@@ -59,10 +65,6 @@ export default function CafeListScreen() {
           onChangeText={setSearch}
           placeholder="Search cafes..."
         />
-        <BrandButton
-          title="Create Cafe"
-          onPress={() => router.push('/(app)/cafe/create')}
-        />
       </View>
 
       {isLoading ? (
@@ -94,6 +96,20 @@ export default function CafeListScreen() {
           }
         />
       )}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Create cafe"
+        onPress={() => router.push('/(app)/cafe/create')}
+        style={({ pressed }) => [
+          styles.createButton,
+          {
+            backgroundColor: colors.primary,
+            opacity: pressed ? 0.8 : 1,
+          },
+        ]}>
+        <Ionicons name="add" size={30} color={colors.onPrimary} />
+      </Pressable>
     </View>
   );
 }
@@ -105,12 +121,22 @@ const styles = StyleSheet.create({
   topControls: {
     padding: Spacing.three,
     paddingBottom: Spacing.two,
-    gap: Spacing.two,
   },
   listContent: {
     padding: Spacing.three,
     paddingTop: Spacing.one,
     gap: Spacing.two,
     flexGrow: 1,
+  },
+  createButton: {
+    position: 'absolute',
+    right: Spacing.three,
+    bottom: BottomTabInset + Spacing.three,
+    width: 56,
+    height: 56,
+    borderRadius: Radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
   },
 });

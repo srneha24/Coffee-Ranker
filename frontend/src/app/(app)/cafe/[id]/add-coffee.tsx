@@ -31,6 +31,7 @@ export default function AddCoffeeToCafeScreen() {
 
   const [coffees, setCoffees] = useState<Coffee[]>([]);
   const [selectedCoffeeId, setSelectedCoffeeId] = useState<number | null>(null);
+  const [isCoffeeDropdownOpen, setIsCoffeeDropdownOpen] = useState(false);
   const [customName, setCustomName] = useState('');
   const [description, setDescription] = useState('');
   const [prices, setPrices] = useState<PriceDraft[]>([
@@ -120,32 +121,70 @@ export default function AddCoffeeToCafeScreen() {
         <Text style={[styles.label, { color: colors.text }]}>
           Select Coffee
         </Text>
-        <View style={styles.chipWrap}>
-          {coffees.map((coffee) => {
-            const selected = selectedCoffeeId === coffee.id;
-            return (
-              <Pressable
-                key={coffee.id}
-                onPress={() => setSelectedCoffeeId(coffee.id)}
-                style={[
-                  styles.coffeeChip,
-                  {
-                    backgroundColor: selected ? colors.primary : colors.card,
-                    borderColor: selected ? colors.primary : colors.border,
-                  },
-                ]}>
-                <Text
-                  style={{
-                    color: selected ? colors.onPrimary : colors.text,
-                    fontWeight: '600',
-                    fontSize: 13,
-                  }}>
-                  {coffee.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Select a coffee"
+          accessibilityState={{ expanded: isCoffeeDropdownOpen }}
+          onPress={() => setIsCoffeeDropdownOpen((isOpen) => !isOpen)}
+          style={[
+            styles.coffeeDropdownButton,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}>
+          <Text style={[styles.coffeeDropdownText, { color: colors.text }]}>
+            {coffees.find((coffee) => coffee.id === selectedCoffeeId)?.name ??
+              'Choose a coffee'}
+          </Text>
+          <Ionicons
+            name={isCoffeeDropdownOpen ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={colors.textSecondary}
+          />
+        </Pressable>
+        {isCoffeeDropdownOpen ? (
+          <ScrollView
+            style={[
+              styles.coffeeDropdownList,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled">
+            {coffees.map((coffee) => {
+              const isSelected = selectedCoffeeId === coffee.id;
+              return (
+                <Pressable
+                  key={coffee.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => {
+                    setSelectedCoffeeId(coffee.id);
+                    setIsCoffeeDropdownOpen(false);
+                  }}
+                  style={[
+                    styles.coffeeDropdownOption,
+                    { borderBottomColor: colors.border },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.coffeeDropdownText,
+                      {
+                        color: isSelected ? colors.primary : colors.text,
+                        fontWeight: isSelected ? '700' : '500',
+                      },
+                    ]}>
+                    {coffee.name}
+                  </Text>
+                  {isSelected ? (
+                    <Ionicons
+                      name="checkmark"
+                      size={18}
+                      color={colors.primary}
+                    />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
       </View>
 
       <BrandInput
@@ -253,16 +292,31 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-  chipWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-  },
-  coffeeChip: {
+  coffeeDropdownButton: {
+    minHeight: 48,
     borderWidth: 1,
-    borderRadius: Radii.pill,
+    borderRadius: Radii.medium,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one + 3,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  coffeeDropdownText: {
+    fontSize: 14,
+  },
+  coffeeDropdownList: {
+    maxHeight: 240,
+    borderWidth: 1,
+    borderRadius: Radii.medium,
+    overflow: 'hidden',
+  },
+  coffeeDropdownOption: {
+    minHeight: 44,
+    paddingHorizontal: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   priceHeader: {
     flexDirection: 'row',

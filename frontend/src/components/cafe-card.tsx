@@ -1,6 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -25,14 +29,6 @@ export function CafeCard({ cafe, onPress }: CafeCardProps) {
           opacity: pressed ? 0.85 : 1,
         },
       ]}>
-      <View
-        style={[
-          styles.iconBox,
-          { backgroundColor: colors.backgroundElement },
-        ]}>
-        <Ionicons name="storefront" size={24} color={colors.primary} />
-      </View>
-
       <View style={styles.content}>
         <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
           {cafe.name}
@@ -59,8 +55,6 @@ export function CafeCard({ cafe, onPress }: CafeCardProps) {
           ) : null}
         </View>
       </View>
-
-      <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
     </Pressable>
   );
 }
@@ -73,13 +67,6 @@ const styles = StyleSheet.create({
     borderRadius: Radii.medium,
     padding: Spacing.three,
     gap: Spacing.three,
-  },
-  iconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: Radii.small,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   content: {
     flex: 1,

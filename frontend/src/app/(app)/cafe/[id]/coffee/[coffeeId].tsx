@@ -1,7 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
+  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -20,10 +22,12 @@ import {
 import { RatingFormModal } from '@/components/rating-form-modal';
 import { RatingBadge } from '@/components/ui/badges';
 import { BrandButton } from '@/components/ui/brand-button';
+import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { UpdateCafeCoffeeModal } from '@/components/update-cafe-coffee-modal';
-import { Radii, Spacing } from '@/constants/theme';
+import { BottomTabInset, Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { formatDisplayDate } from '@/utils/date';
 import type { CafeCoffee, UserCoffeeRating } from '@/types/api';
 
 export default function CafeCoffeeDetailScreen() {
@@ -45,6 +49,8 @@ export default function CafeCoffeeDetailScreen() {
   const [editingRating, setEditingRating] = useState<UserCoffeeRating | null>(
     null
   );
+  const [ratingToDelete, setRatingToDelete] = useState<number | null>(null);
+  const [isDeleteSubmitting, setIsDeleteSubmitting] = useState(false);
 
   const loadData = useCallback(
     async (refresh = false) => {
@@ -87,14 +93,24 @@ export default function CafeCoffeeDetailScreen() {
         await saveCafeCoffee(cafeCoffee.id);
       }
       await loadData(true);
+    } catch {
+      Alert.alert('Unable to update saved coffee', 'Please try again.');
     } finally {
       setIsSavingToggle(false);
     }
   };
 
   const handleDeleteRating = async (ratingId: number) => {
-    await deleteCoffeeRating(ratingId);
-    await loadData(true);
+    setIsDeleteSubmitting(true);
+    try {
+      await deleteCoffeeRating(ratingId);
+      setRatingToDelete(null);
+      await loadData(true);
+    } catch {
+      Alert.alert('Unable to delete rating', 'Please try again.');
+    } finally {
+      setIsDeleteSubmitting(false);
+    }
   };
 
   if (isLoading) {
@@ -126,12 +142,20 @@ export default function CafeCoffeeDetailScreen() {
       }>
       <View
         style={[
-          styles.card,
-          { backgroundColor: colors.card, borderColor: colors.border },
+          styles.detailsSection,
         ]}>
-        <Text style={[styles.title, { color: colors.text }]}>
-          {cafeCoffee.name}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, { color: colors.text }]}>
+            {cafeCoffee.name}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Edit cafe coffee"
+            hitSlop={8}
+            onPress={() => setIsUpdateModalOpen(true)}>
+            <Ionicons name="create-outline" size={22} color={colors.primary} />
+          </Pressable>
+        </View>
         <Pressable
           onPress={() => router.push(`/(app)/cafe/${cafeCoffee.cafe.id}`)}>
           <Text style={[styles.subtitle, { color: colors.primary }]}>
@@ -146,69 +170,66 @@ export default function CafeCoffeeDetailScreen() {
           </Text>
         </View>
 
+        <View style={styles.typeRow}>
+          <Text style={[styles.typeLabel, { color: colors.textSecondary }]}>
+            Type:
+          </Text>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() =>
+              router.push(`/(app)/coffee/${cafeCoffee.coffee.id}`)
+            }>
+            <Text style={[styles.typeLink, { color: colors.primary }]}>
+              {cafeCoffee.coffee.name}
+            </Text>
+          </Pressable>
+        </View>
+
         {cafeCoffee.description ? (
           <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
             {cafeCoffee.description}
           </Text>
         ) : null}
 
-        {priceEntries.length > 0 ? (
+        <View style={styles.priceSection}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Price</Text>
+          {priceEntries.length > 0 ? (
           <View style={styles.priceList}>
             {priceEntries.map(([size, val]) => (
               <View
                 key={size}
-                style={[
-                  styles.priceChip,
-                  { backgroundColor: colors.backgroundElement },
-                ]}>
+                style={styles.priceChip}>
                 <Text style={[styles.priceText, { color: colors.text }]}>
                   {size}: {val}
                 </Text>
               </View>
             ))}
           </View>
-        ) : null}
-
-        <View style={styles.buttonGroup}>
-          <BrandButton
-            title={
-              cafeCoffee.is_saved ? 'Unsave Cafe Coffee' : 'Save Cafe Coffee'
-            }
-            variant={cafeCoffee.is_saved ? 'outline' : 'secondary'}
-            onPress={handleToggleSave}
-            isLoading={isSavingToggle}
-          />
-          <BrandButton
-            title="Update Cafe Coffee"
-            variant="outline"
-            onPress={() => setIsUpdateModalOpen(true)}
-          />
-          <BrandButton
-            title="View Base Coffee"
-            variant="outline"
-            onPress={() =>
-              router.push(`/(app)/coffee/${cafeCoffee.coffee.id}`)
-            }
-          />
+          ) : (
+            <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
+              No prices listed.
+            </Text>
+          )}
         </View>
       </View>
 
       <View style={styles.ratingsHeader}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          Your Ratings
+          Ratings
         </Text>
         <BrandButton
-          title="Rate Cafe Coffee"
+          title="New Rating"
           onPress={() => {
             setEditingRating(null);
             setIsRatingModalOpen(true);
           }}
+          style={styles.newRatingButton}
         />
       </View>
 
       {ratings.length === 0 ? (
         <Text style={[styles.emptyRatings, { color: colors.textSecondary }]}>
-          No ratings yet. Tap &ldquo;Rate Cafe Coffee&rdquo; to log your first
+          No ratings yet. Tap &ldquo;New Rating&rdquo; to log your first
           cup!
         </Text>
       ) : (
@@ -222,9 +243,15 @@ export default function CafeCoffeeDetailScreen() {
             <View style={styles.ratingTopRow}>
               <RatingBadge rating={item.rating} />
               <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-                {item.branch} · {item.visit_date}
+                {item.branch} · {formatDisplayDate(item.visit_date)}
               </Text>
             </View>
+
+            {item.sleep_quality !== null ? (
+              <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+                💤 {item.sleep_quality} / 10
+              </Text>
+            ) : null}
 
             {item.notes ? (
               <Text style={[styles.bodyText, { color: colors.text }]}>
@@ -240,7 +267,7 @@ export default function CafeCoffeeDetailScreen() {
               />
             ) : null}
 
-            {(item.coffee_additions?.length || item.tags?.length) ? (
+            {item.coffee_additions?.length ? (
               <View style={styles.tagsRow}>
                 {item.coffee_additions?.map((addition) => (
                   <View
@@ -254,15 +281,20 @@ export default function CafeCoffeeDetailScreen() {
                     </Text>
                   </View>
                 ))}
+              </View>
+            ) : null}
+
+            {item.tags?.length ? (
+              <View style={styles.tagsRow}>
                 {item.tags?.map((tag) => (
                   <View
                     key={`tag-${tag}`}
                     style={[
                       styles.tagChip,
-                      { backgroundColor: colors.backgroundElement },
+                      { backgroundColor: colors.accent },
                     ]}>
-                    <Text style={{ color: colors.accent, fontSize: 12 }}>
-                      #{tag}
+                    <Text style={{ color: colors.onPrimary, fontSize: 12 }}>
+                      {tag}
                     </Text>
                   </View>
                 ))}
@@ -270,21 +302,23 @@ export default function CafeCoffeeDetailScreen() {
             ) : null}
 
             <View style={styles.ratingActions}>
-              <BrandButton
-                title="Update"
-                variant="outline"
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Edit rating"
+                hitSlop={8}
                 onPress={() => {
                   setEditingRating(item);
                   setIsRatingModalOpen(true);
-                }}
-                style={styles.flexButton}
-              />
-              <BrandButton
-                title="Remove"
-                variant="danger"
-                onPress={() => handleDeleteRating(item.id)}
-                style={styles.flexButton}
-              />
+                }}>
+                <Ionicons name="create-outline" size={21} color={colors.primary} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Remove rating"
+                hitSlop={8}
+                onPress={() => setRatingToDelete(item.id)}>
+                <Ionicons name="trash-outline" size={21} color={colors.danger} />
+              </Pressable>
             </View>
           </View>
         ))
@@ -299,6 +333,26 @@ export default function CafeCoffeeDetailScreen() {
         />
       ) : null}
 
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={cafeCoffee.is_saved ? 'Unsave cafe coffee' : 'Save cafe coffee'}
+        disabled={isSavingToggle}
+        onPress={handleToggleSave}
+        style={({ pressed }) => [
+          styles.saveButton,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            opacity: pressed || isSavingToggle ? 0.7 : 1,
+          },
+        ]}>
+        <Ionicons
+          name={cafeCoffee.is_saved ? 'bookmark' : 'bookmark-outline'}
+          size={23}
+          color={cafeCoffee.is_saved ? colors.accent : colors.text}
+        />
+      </Pressable>
+
       {isRatingModalOpen ? (
         <RatingFormModal
           visible={isRatingModalOpen}
@@ -309,6 +363,19 @@ export default function CafeCoffeeDetailScreen() {
           existingRating={editingRating}
         />
       ) : null}
+      <ConfirmationModal
+        visible={ratingToDelete !== null}
+        title="Delete rating?"
+        message="This rating will be permanently deleted."
+        confirmLabel="Delete"
+        isLoading={isDeleteSubmitting}
+        onCancel={() => setRatingToDelete(null)}
+        onConfirm={() => {
+          if (ratingToDelete !== null) {
+            void handleDeleteRating(ratingToDelete);
+          }
+        }}
+      />
     </ScrollView>
   );
 }
@@ -317,6 +384,7 @@ const styles = StyleSheet.create({
   content: {
     padding: Spacing.three,
     gap: Spacing.three,
+    paddingBottom: BottomTabInset + Spacing.six + 56,
   },
   card: {
     borderWidth: 1,
@@ -324,9 +392,17 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.two,
   },
+  detailsSection: {
+    gap: Spacing.two,
+  },
   title: {
     fontSize: 22,
     fontWeight: '800',
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   subtitle: {
     fontSize: 15,
@@ -340,13 +416,26 @@ const styles = StyleSheet.create({
   countText: {
     fontSize: 13,
   },
+  typeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    marginTop: Spacing.two,
+  },
+  typeLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  typeLink: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
   bodyText: {
     fontSize: 14,
     lineHeight: 20,
   },
   priceList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'column',
     gap: Spacing.two,
   },
   priceChip: {
@@ -358,12 +447,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  buttonGroup: {
+  priceSection: {
     gap: Spacing.two,
-    marginTop: Spacing.one,
+    marginTop: Spacing.three,
   },
   ratingsHeader: {
     gap: Spacing.two,
+    alignItems: 'flex-start',
+    marginTop: Spacing.two,
   },
   sectionTitle: {
     fontSize: 18,
@@ -398,10 +489,27 @@ const styles = StyleSheet.create({
   },
   ratingActions: {
     flexDirection: 'row',
-    gap: Spacing.two,
+    gap: Spacing.three,
     marginTop: Spacing.one,
+    justifyContent: 'flex-end',
   },
-  flexButton: {
-    flex: 1,
+  newRatingButton: {
+    alignSelf: 'flex-end',
+    minHeight: 34,
+    borderRadius: Radii.pill,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
+  },
+  saveButton: {
+    position: 'absolute',
+    right: Spacing.three,
+    bottom: BottomTabInset + Spacing.three,
+    width: 52,
+    height: 52,
+    borderWidth: 1,
+    borderRadius: Radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
   },
 });

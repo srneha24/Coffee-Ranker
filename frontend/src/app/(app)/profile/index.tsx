@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { ApiError } from '@/api/client';
+import { getCoffees } from '@/api/cafes';
 import { getMe, updateUser } from '@/api/users';
 import { BrandButton } from '@/components/ui/brand-button';
 import { BrandInput } from '@/components/ui/brand-input';
@@ -19,8 +20,29 @@ import { LoadingState } from '@/components/ui/state-views';
 import { TagInput } from '@/components/ui/tag-input';
 import { Radii, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
+import { useThemePreference } from '@/context/theme-preference-context';
 import { useTheme } from '@/hooks/use-theme';
-import type { UpdateUserPayload, UserProfile } from '@/types/api';
+import type { Coffee, UpdateUserPayload, UserProfile } from '@/types/api';
+import type { ThemePreference } from '@/utils/storage';
+
+const FLAVOUR_NOTE_PRESETS = [
+  'nutty',
+  'acidic',
+  'chocolate',
+  'bitter',
+  'sweet',
+  'floral',
+  'citrus',
+  'caramel',
+  'earthy',
+  'spicy',
+  'light roast',
+  'medium roast',
+  'dark roast',
+];
+
+const formatFlavourPreset = (preset: string) =>
+  preset.replace(/\b\w/g, (character) => character.toUpperCase());
 
 const PROFILE_LINKS = [
   {
@@ -48,9 +70,13 @@ const PROFILE_LINKS = [
 export default function ProfileScreen() {
   const colors = useTheme();
   const { signOut } = useAuth();
+  const { preference: themePreference, setPreference: setThemePreference } =
+    useThemePreference();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [coffees, setCoffees] = useState<Coffee[]>([]);
+  const [isCoffeeDropdownOpen, setIsCoffeeDropdownOpen] = useState(false);
 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [draftName, setDraftName] = useState('');
@@ -58,6 +84,12 @@ export default function ProfileScreen() {
   const [draftFlavourPrefs, setDraftFlavourPrefs] = useState<string[]>([]);
   const [editError, setEditError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    getCoffees()
+      .then(setCoffees)
+      .catch(() => setCoffees([]));
+  }, []);
 
   const loadProfile = useCallback(async (refresh = false) => {
     if (refresh) {
@@ -158,19 +190,20 @@ export default function ProfileScreen() {
             { backgroundColor: colors.card, borderColor: colors.border },
           ]}>
           <View style={styles.userHeader}>
-            <View
-              style={[
-                styles.avatar,
-                { backgroundColor: colors.primaryDark },
-              ]}>
-              <Text style={styles.avatarText}>
-                {user.name.slice(0, 1).toUpperCase()}
-              </Text>
-            </View>
             <View style={styles.userMeta}>
-              <Text style={[styles.userName, { color: colors.text }]}>
-                {user.name}
-              </Text>
+              <View style={styles.nameRow}>
+                <Text style={[styles.userName, { color: colors.text }]}>
+                  {user.name}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit user info"
+                  onPress={openEditModal}
+                  hitSlop={10}
+                  style={styles.editButton}>
+                  <Ionicons name="create-outline" size={21} color={colors.primary} />
+                </Pressable>
+              </View>
               <Text
                 style={[styles.userHandle, { color: colors.textSecondary }]}>
                 @{user.username}
@@ -215,7 +248,11 @@ export default function ProfileScreen() {
                     key={pref}
                     style={[
                       styles.chip,
-                      { backgroundColor: colors.backgroundElement },
+                      {
+                        backgroundColor: colors.backgroundElement,
+                        borderWidth: 1,
+                        borderColor: colors.border,
+                      },
                     ]}>
                     <Text style={{ color: colors.text, fontSize: 13 }}>
                       {pref}
@@ -230,19 +267,12 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          <View style={styles.actionRow}>
-            <BrandButton
-              title="Update User Info"
-              onPress={openEditModal}
-              style={styles.flexButton}
-            />
-            <BrandButton
-              title="Update Password"
-              variant="outline"
-              onPress={() => router.push('/(app)/profile/update-password')}
-              style={styles.flexButton}
-            />
-          </View>
+          <BrandButton
+            title="Update Password"
+            variant="outline"
+            onPress={() => router.push('/(app)/profile/update-password')}
+            style={styles.passwordButton}
+          />
         </View>
       ) : null}
 
@@ -267,13 +297,42 @@ export default function ProfileScreen() {
             <Text style={[styles.linkLabel, { color: colors.text }]}>
               {item.label}
             </Text>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={colors.textSecondary}
-            />
           </Pressable>
         ))}
+      </View>
+
+      <View style={styles.themeSection}>
+        <Text style={[styles.themeLabel, { color: colors.text }]}>Theme</Text>
+        <View style={styles.themeOptions}>
+          {(['system', 'light', 'dark'] as ThemePreference[]).map((option) => {
+            const isSelected = themePreference === option;
+            const label = option[0].toUpperCase() + option.slice(1);
+            return (
+              <Pressable
+                key={option}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => setThemePreference(option)}
+                style={[
+                  styles.themeOption,
+                  {
+                    backgroundColor: isSelected
+                      ? colors.primary
+                      : colors.card,
+                    borderColor: isSelected ? colors.primary : colors.border,
+                  },
+                ]}>
+                <Text
+                  style={{
+                    color: isSelected ? colors.onPrimary : colors.text,
+                    fontWeight: isSelected ? '700' : '500',
+                  }}>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       <BrandButton title="Sign Out" variant="danger" onPress={signOut} />
@@ -302,19 +361,107 @@ export default function ProfileScreen() {
             placeholder="Your display name"
           />
 
-          <TagInput
-            label="Coffee Preferences"
-            tags={draftCoffeePrefs}
-            onChangeTags={setDraftCoffeePrefs}
-            placeholder="e.g. Mocha, Flat White"
-          />
+          <View style={styles.preferenceSection}>
+            <Text style={[styles.inputLabel, { color: colors.text }]}>Coffee Preferences</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Toggle coffee preference list"
+              accessibilityState={{ expanded: isCoffeeDropdownOpen }}
+              onPress={() => setIsCoffeeDropdownOpen((isOpen) => !isOpen)}
+              style={[styles.dropdownButton, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={{ color: colors.text }}>
+                {draftCoffeePrefs.length > 0
+                  ? `${draftCoffeePrefs.length} selected`
+                  : 'Choose coffees'}
+              </Text>
+              <Ionicons
+                name={isCoffeeDropdownOpen ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color={colors.textSecondary}
+              />
+            </Pressable>
+            {isCoffeeDropdownOpen ? (
+              <ScrollView
+                style={[styles.dropdownList, { backgroundColor: colors.card, borderColor: colors.border }]}
+                nestedScrollEnabled>
+                {coffees.map((coffee) => {
+                  const isSelected = draftCoffeePrefs.includes(coffee.name);
+                  return (
+                    <Pressable
+                      key={coffee.id}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: isSelected }}
+                      onPress={() =>
+                        setDraftCoffeePrefs((current) =>
+                          isSelected
+                            ? current.filter((name) => name !== coffee.name)
+                            : [...current, coffee.name]
+                        )
+                      }
+                      style={[styles.dropdownOption, { borderBottomColor: colors.border }]}>
+                      <Text style={{ color: isSelected ? colors.primary : colors.text }}>
+                        {coffee.name}
+                      </Text>
+                      {isSelected ? (
+                        <Ionicons name="checkmark" size={18} color={colors.primary} />
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+            {draftCoffeePrefs.length > 0 ? (
+              <View style={styles.selectedChips}>
+                {draftCoffeePrefs.map((name) => (
+                  <Text key={name} style={[styles.selectedChip, { color: colors.text, backgroundColor: colors.backgroundElement }]}>
+                    {name}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+          </View>
 
-          <TagInput
-            label="Flavour Note Preferences"
-            tags={draftFlavourPrefs}
-            onChangeTags={setDraftFlavourPrefs}
-            placeholder="e.g. Nutty, Acidic"
-          />
+          <View style={styles.preferenceSection}>
+            <Text style={[styles.inputLabel, { color: colors.text }]}>Flavour Note Preferences</Text>
+            <View style={styles.presetChips}>
+              {FLAVOUR_NOTE_PRESETS.map((preset) => {
+                const isSelected = draftFlavourPrefs.some(
+                  (flavour) => flavour.toLowerCase() === preset
+                );
+                return (
+                  <Pressable
+                    key={preset}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: isSelected }}
+                    onPress={() =>
+                      setDraftFlavourPrefs((current) =>
+                        isSelected
+                          ? current.filter((flavour) => flavour.toLowerCase() !== preset)
+                          : [...current, preset]
+                      )
+                    }
+                    style={[styles.presetChip, { backgroundColor: isSelected ? colors.primary : colors.backgroundElement, borderColor: isSelected ? colors.primary : colors.border }]}>
+                    <Text style={{ color: isSelected ? colors.onPrimary : colors.text }}>
+                      {formatFlavourPreset(preset)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <TagInput
+              label="Add another flavour note"
+              tags={draftFlavourPrefs.filter(
+                (flavour) => !FLAVOUR_NOTE_PRESETS.includes(flavour.toLowerCase())
+              )}
+              onChangeTags={(customFlavours) =>
+                setDraftFlavourPrefs((current) => [
+                  ...current.filter((flavour) => FLAVOUR_NOTE_PRESETS.includes(flavour.toLowerCase())),
+                  ...customFlavours,
+                ])
+              }
+              placeholder="Add a flavour note"
+            />
+          </View>
 
           {editError ? (
             <Text style={[styles.errorText, { color: colors.danger }]}>
@@ -347,23 +494,21 @@ const styles = StyleSheet.create({
   userHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
-  },
-  avatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '800',
   },
   userMeta: {
     flex: 1,
     gap: 2,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  editButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.one,
   },
   userName: {
     fontSize: 20,
@@ -391,12 +536,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two + 2,
     paddingVertical: 4,
   },
-  actionRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  flexButton: {
-    flex: 1,
+  passwordButton: {
+    alignSelf: 'flex-start',
+    minHeight: 36,
+    borderRadius: Radii.pill,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one + 2,
   },
   linkRow: {
     flexDirection: 'row',
@@ -425,5 +570,77 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  preferenceSection: {
+    gap: Spacing.two,
+  },
+  inputLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  dropdownButton: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: Radii.medium,
+    paddingHorizontal: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  dropdownList: {
+    maxHeight: 240,
+    borderWidth: 1,
+    borderRadius: Radii.medium,
+    overflow: 'hidden',
+  },
+  dropdownOption: {
+    minHeight: 44,
+    paddingHorizontal: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  selectedChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.one + 2,
+  },
+  selectedChip: {
+    overflow: 'hidden',
+    borderRadius: Radii.pill,
+    paddingHorizontal: Spacing.two + 2,
+    paddingVertical: 4,
+    fontSize: 13,
+  },
+  presetChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  presetChip: {
+    borderWidth: 1,
+    borderRadius: Radii.pill,
+    paddingHorizontal: Spacing.two + 4,
+    paddingVertical: Spacing.one + 2,
+  },
+  themeSection: {
+    gap: Spacing.two,
+  },
+  themeLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  themeOptions: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  themeOption: {
+    flex: 1,
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: Radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

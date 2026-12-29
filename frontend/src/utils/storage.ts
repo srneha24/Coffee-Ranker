@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 const ACCESS_TOKEN_KEY = 'coffee_ranker_access_token';
 const REFRESH_TOKEN_KEY = 'coffee_ranker_refresh_token';
 const PASSWORD_UPDATED_KEY = 'coffee_ranker_password_updated';
+const THEME_PREFERENCE_KEY = 'coffee_ranker_theme_preference';
 
 async function setItem(key: string, value: string): Promise<void> {
   if (Platform.OS === 'web') {
@@ -77,4 +78,20 @@ export async function clearAuthSession(): Promise<void> {
     deleteItem(REFRESH_TOKEN_KEY),
     deleteItem(PASSWORD_UPDATED_KEY),
   ]);
+}
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+
+export async function loadThemePreference(): Promise<ThemePreference> {
+  const preference = await getItem(THEME_PREFERENCE_KEY);
+  if (preference === 'light' || preference === 'dark') {
+    return preference;
+  }
+  return 'system';
+}
+
+export async function saveThemePreference(
+  preference: ThemePreference
+): Promise<void> {
+  await setItem(THEME_PREFERENCE_KEY, preference);
 }

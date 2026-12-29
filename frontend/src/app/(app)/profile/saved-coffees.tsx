@@ -5,7 +5,7 @@ import { FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { getSavedCoffees } from '@/api/users';
 import { CoffeeCard } from '@/components/coffee-card';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
-import { Spacing } from '@/constants/theme';
+import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Coffee } from '@/types/api';
 
@@ -47,8 +47,10 @@ export default function SavedCoffeesScreen() {
     <FlatList
       style={{ backgroundColor: colors.background }}
       data={coffees}
+      numColumns={2}
       keyExtractor={(item) => String(item.id)}
       contentContainerStyle={styles.listContent}
+      columnWrapperStyle={styles.gridRow}
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}
@@ -59,7 +61,15 @@ export default function SavedCoffeesScreen() {
       renderItem={({ item }) => (
         <CoffeeCard
           coffee={item}
+          layout="grid"
           onPress={() => router.push(`/(app)/coffee/${item.id}`)}
+          onSaveChange={(isSaved) => {
+            if (!isSaved) {
+              setCoffees((currentCoffees) =>
+                currentCoffees.filter((coffee) => coffee.id !== item.id)
+              );
+            }
+          }}
         />
       )}
       ListEmptyComponent={
@@ -76,7 +86,11 @@ export default function SavedCoffeesScreen() {
 const styles = StyleSheet.create({
   listContent: {
     padding: Spacing.three,
-    gap: Spacing.two,
+    rowGap: Spacing.two,
     flexGrow: 1,
+    paddingBottom: BottomTabInset + Spacing.six,
+  },
+  gridRow: {
+    gap: Spacing.two,
   },
 });
