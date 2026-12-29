@@ -189,7 +189,7 @@ async def get_highest_rated_cafe_coffee_view(user_id: int):
     if not highest_rated:
         raise HTTPException(status_code=404, detail="No coffee ratings found")
 
-    await attach_coffee_data_to_cafe_coffee(
+    await attach_coffee_and_rating_data_to_cafe_coffee(
         cafe_coffees=[highest_rated], user_id=user_id
     )
 
