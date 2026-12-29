@@ -124,6 +124,7 @@ class UpdateCoffeeRating(AddCoffeeRating):
     branch: str | None = Field(None)
     visit_date: date | None = Field(None)
     rating: float | None = Field(None, ge=0.0, le=5.0)
+    sleep_quality: int | None = Field(None, ge=1, le=10)
 
 
 _CoffeeRatingResponseBase = pydantic_model_creator(
