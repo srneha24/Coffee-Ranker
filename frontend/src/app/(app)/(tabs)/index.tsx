@@ -1,0 +1,278 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+import { ApiError } from '@/api/client';
+import {
+  getHighestRankedCoffee,
+  getHighestRatedCafeCoffee,
+} from '@/api/users';
+import { RankBadge, RatingBadge } from '@/components/ui/badges';
+import { BrandButton } from '@/components/ui/brand-button';
+import { LoadingState } from '@/components/ui/state-views';
+import { Radii, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import type { Coffee, UserCafeCoffeeRating } from '@/types/api';
+
+export default function HomepageScreen() {
+  const colors = useTheme();
+  const [highestCoffee, setHighestCoffee] = useState<Coffee | null>(null);
+  const [highestCafeCoffee, setHighestCafeCoffee] =
+    useState<UserCafeCoffeeRating | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const loadHighlights = useCallback(async (refresh = false) => {
+    if (refresh) {
+      setIsRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
+
+    const [coffeeResult, cafeCoffeeResult] = await Promise.allSettled([
+      getHighestRankedCoffee(),
+      getHighestRatedCafeCoffee(),
+    ]);
+
+    if (coffeeResult.status === 'fulfilled') {
+      setHighestCoffee(coffeeResult.value);
+    } else if (
+      coffeeResult.reason instanceof ApiError &&
+      coffeeResult.reason.status === 404
+    ) {
+      setHighestCoffee(null);
+    }
+
+    if (cafeCoffeeResult.status === 'fulfilled') {
+      setHighestCafeCoffee(cafeCoffeeResult.value);
+    } else if (
+      cafeCoffeeResult.reason instanceof ApiError &&
+      cafeCoffeeResult.reason.status === 404
+    ) {
+      setHighestCafeCoffee(null);
+    }
+
+    setIsLoading(false);
+    setIsRefreshing(false);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadHighlights(false);
+    }, [loadHighlights])
+  );
+
+  if (isLoading) {
+    return <LoadingState message="Loading your highlights..." />;
+  }
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={() => loadHighlights(true)}
+          tintColor={colors.primary}
+        />
+      }>
+      <Text style={[styles.heading, { color: colors.text }]}>
+        Your Coffee Highlights
+      </Text>
+
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}>
+        <View style={styles.cardHeader}>
+          <Ionicons name="trophy" size={20} color={colors.secondary} />
+          <Text style={[styles.cardLabel, { color: colors.secondary }]}>
+            Highest Ranked Coffee
+          </Text>
+        </View>
+
+        {highestCoffee ? (
+          <Pressable
+            onPress={() => router.push(`/(app)/coffee/${highestCoffee.id}`)}
+            style={styles.highlightRow}>
+            {highestCoffee.image_url ? (
+              <Image
+                source={{ uri: highestCoffee.image_url }}
+                style={styles.image}
+                contentFit="cover"
+              />
+            ) : (
+              <View
+                style={[
+                  styles.imagePlaceholder,
+                  { backgroundColor: colors.backgroundElement },
+                ]}>
+                <Ionicons name="cafe" size={28} color={colors.primary} />
+              </View>
+            )}
+            <View style={styles.highlightInfo}>
+              <Text style={[styles.highlightTitle, { color: colors.text }]}>
+                {highestCoffee.name}
+              </Text>
+              <Text
+                style={[styles.highlightDesc, { color: colors.textSecondary }]}
+                numberOfLines={2}>
+                {highestCoffee.description}
+              </Text>
+              <View style={styles.badgeRow}>
+                <RankBadge rank={highestCoffee.rank} />
+                <RatingBadge rating={highestCoffee.average_rating} />
+              </View>
+            </View>
+          </Pressable>
+        ) : (
+          <View style={styles.emptyCard}>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              You have not ranked any coffees yet.
+            </Text>
+            <BrandButton
+              title="Explore Coffees"
+              variant="outline"
+              onPress={() => router.push('/(app)/(tabs)/coffee')}
+            />
+          </View>
+        )}
+      </View>
+
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}>
+        <View style={styles.cardHeader}>
+          <Ionicons name="star" size={20} color={colors.danger} />
+          <Text style={[styles.cardLabel, { color: colors.danger }]}>
+            Highest Rated Cafe Coffee
+          </Text>
+        </View>
+
+        {highestCafeCoffee ? (
+          <Pressable
+            onPress={() =>
+              router.push(
+                `/(app)/cafe/${highestCafeCoffee.cafe.id}/coffee/${highestCafeCoffee.coffee.id}`
+              )
+            }
+            style={styles.highlightInfo}>
+            <Text style={[styles.highlightTitle, { color: colors.text }]}>
+              {highestCafeCoffee.coffee.name}
+            </Text>
+            <Text style={[styles.cafeName, { color: colors.primary }]}>
+              at {highestCafeCoffee.cafe.name}
+            </Text>
+            <View style={styles.badgeRow}>
+              <RatingBadge rating={highestCafeCoffee.average_rating} />
+              <Text style={[styles.totalText, { color: colors.textSecondary }]}>
+                {highestCafeCoffee.total_ratings ?? 0} rating(s)
+              </Text>
+            </View>
+          </Pressable>
+        ) : (
+          <View style={styles.emptyCard}>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              You have not rated any cafe coffees yet.
+            </Text>
+            <BrandButton
+              title="Explore Cafes"
+              variant="outline"
+              onPress={() => router.push('/(app)/(tabs)/cafe')}
+            />
+          </View>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    padding: Spacing.three,
+    gap: Spacing.three,
+  },
+  heading: {
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  card: {
+    borderWidth: 1,
+    borderRadius: Radii.large,
+    padding: Spacing.three,
+    gap: Spacing.three,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  cardLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  highlightRow: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+    alignItems: 'center',
+  },
+  image: {
+    width: 76,
+    height: 76,
+    borderRadius: Radii.medium,
+  },
+  imagePlaceholder: {
+    width: 76,
+    height: 76,
+    borderRadius: Radii.medium,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  highlightInfo: {
+    flex: 1,
+    gap: Spacing.one + 2,
+  },
+  highlightTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  cafeName: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  highlightDesc: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    marginTop: Spacing.one,
+  },
+  totalText: {
+    fontSize: 13,
+  },
+  emptyCard: {
+    gap: Spacing.two,
+    alignItems: 'flex-start',
+  },
+  emptyText: {
+    fontSize: 14,
+  },
+});

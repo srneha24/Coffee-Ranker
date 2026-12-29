@@ -1,0 +1,131 @@
+import { Platform } from 'react-native';
+
+import { apiRequest } from '@/api/client';
+import type {
+  AddBranchPayload,
+  AddCoffeeToCafePayload,
+  Cafe,
+  CafeCoffee,
+  CafeWithCoffees,
+  Coffee,
+  CreateCafePayload,
+  CreateCoffeePayload,
+  ImageFor,
+  UpdateCoffeeInCafePayload,
+  UploadImageResponse,
+} from '@/types/api';
+
+export function getCafes(search?: string): Promise<Cafe[]> {
+  const query = search?.trim()
+    ? `?search=${encodeURIComponent(search.trim())}`
+    : '';
+  return apiRequest<Cafe[]>(`/cafes${query}`);
+}
+
+export function getCafe(cafeId: number): Promise<Cafe> {
+  return apiRequest<Cafe>(`/cafes/${cafeId}`);
+}
+
+export function createCafe(payload: CreateCafePayload): Promise<Cafe> {
+  return apiRequest<Cafe>('/cafes', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function addBranchToCafe(
+  cafeId: number,
+  payload: AddBranchPayload
+): Promise<Cafe> {
+  return apiRequest<Cafe>(`/cafes/${cafeId}/branches`, {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function getCoffeesInCafe(
+  cafeId: number,
+  search?: string
+): Promise<CafeWithCoffees> {
+  const query = search?.trim()
+    ? `?search=${encodeURIComponent(search.trim())}`
+    : '';
+  return apiRequest<CafeWithCoffees>(`/cafes/${cafeId}/coffees${query}`);
+}
+
+export function getCoffeeInCafe(
+  cafeId: number,
+  coffeeId: number
+): Promise<CafeCoffee> {
+  return apiRequest<CafeCoffee>(`/cafes/${cafeId}/coffees/${coffeeId}`);
+}
+
+export function addCoffeeToCafe(
+  cafeId: number,
+  payload: AddCoffeeToCafePayload
+): Promise<CafeCoffee> {
+  return apiRequest<CafeCoffee>(`/cafes/${cafeId}/coffees`, {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function updateCoffeeInCafe(
+  cafeId: number,
+  coffeeId: number,
+  payload: UpdateCoffeeInCafePayload
+): Promise<CafeCoffee> {
+  return apiRequest<CafeCoffee>(`/cafes/${cafeId}/coffees/${coffeeId}`, {
+    method: 'PATCH',
+    body: payload,
+  });
+}
+
+export function getCoffees(search?: string): Promise<Coffee[]> {
+  const query = search?.trim()
+    ? `?search=${encodeURIComponent(search.trim())}`
+    : '';
+  return apiRequest<Coffee[]>(`/cafes/coffees${query}`);
+}
+
+export function getCoffee(coffeeId: number): Promise<Coffee> {
+  return apiRequest<Coffee>(`/cafes/coffees/${coffeeId}`);
+}
+
+export function createCoffee(payload: CreateCoffeePayload): Promise<Coffee> {
+  return apiRequest<Coffee>('/cafes/coffees', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export async function uploadImage(
+  uri: string,
+  mimeType: string,
+  fileName: string,
+  imageFor: ImageFor
+): Promise<UploadImageResponse> {
+  const formData = new FormData();
+  const normalizedType = mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
+
+  if (Platform.OS === 'web') {
+    const response = await fetch(uri);
+    const blob = await response.blob();
+    formData.append('file', blob, fileName);
+  } else {
+    formData.append('file', {
+      uri,
+      type: normalizedType,
+      name: fileName,
+    } as unknown as Blob);
+  }
+
+  return apiRequest<UploadImageResponse>(
+    `/cafes/upload?image_for=${encodeURIComponent(imageFor)}`,
+    {
+      method: 'POST',
+      body: formData,
+      isMultipart: true,
+    }
+  );
+}

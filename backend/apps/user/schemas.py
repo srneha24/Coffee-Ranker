@@ -80,6 +80,8 @@ UserResponse = pydantic_model_creator(
         "created_users",
         "cafes",
         "coffees",
+        "user_saved_cafe_coffees",
+        "user_saved_coffees",
     ),
 )
 
@@ -157,7 +159,7 @@ class UserCoffeeRatingResponse(_UserCoffeeRatingResponseBase):
     def set_image_url(self):
         if self.image_id:
             self.image_url = get_file_url(key=self.image_id)
-            
+
         return self
 
 

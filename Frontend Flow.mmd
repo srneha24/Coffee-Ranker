@@ -1,0 +1,81 @@
+---
+config:
+  theme: redux-color
+  look: neo
+  layout: elk
+---
+
+flowchart TB
+    subgraph legend["Legend"]
+        direction LR
+        r_rect[Rounded Rectangle] --> r_rect_text[Button]
+        hex[Hexagon] --> hex_text[Homepage Cards]
+        parl[Parallelogram] --> parl_text[List/Information]
+        proc[Subroutine] --> proc_text[Action]
+        asym[Asymmetric] --> asym_text[Form]
+    end
+
+    login[Login] --> password_update_check{Password Updated} --> |True| homepage[Homepage]
+    password_update_check --> |False| update_password_form>Update Password Form] --> homepage
+
+    homepage --> coffee[Coffee]
+    homepage --> cafe[Cafe]
+    homepage -.-> profile(Profile)
+
+    subgraph homepage_objects_graph["Homepage Objects"]
+        homepage --> highest_coffee{{This is the text in the ellipse}}
+        homepage --> highest_cafe_coffee{{Highest Rated Cafe Coffee}}
+    end
+
+    subgraph coffee_view_graph["Coffee View"]
+        coffee -.-> create_coffee(Create Coffee) --o create_coffee_form>Create Coffee Form]
+        coffee --> coffee_list[/List of Coffees/]
+        coffee_list --o search_coffee@{ shape: fr-rect, label: Search Coffee }
+        coffee_list --> coffee_view[Coffee View]
+        coffee_view -.-> save_unsave_coffee(Save/Unsave Coffee)
+        coffee_view -.-> coffee_ranking_actions[[Coffee Ranking]]
+
+        subgraph coffee_ranking_actions_graph["Coffee Ranking Actions"]
+            coffee_ranking_actions --> add_update_coffee_rank(Add/Update Coffee Rank) --o add_update_coffee_rank_form>Add/Update Coffee Rank Form]
+            coffee_ranking_actions --> remove_coffee_from_ranking(Remove Coffee From Ranking)
+        end
+    end
+
+    subgraph cafe_view_graph["Cafe View"]
+        cafe -.-> cafe_create(Create Cafe) --o create_cafe_form>Create Cafe Form]
+        cafe --> cafe_list[/List of Cafes/]
+        cafe_list --o search_cafe@{ shape: fr-rect, label: Search Cafe }
+        cafe_list --> cafe_view[Cafe View]
+        cafe_view -.-> add_branch(Add Branch To Cafe) --o add_branch_form>Add Branch Form]
+        cafe_view --> cafe_coffee_list[/Coffee List In Cafe/] --o search_cafe_coffee_in_cafe@{ shape: fr-rect, label: Search Cafe Coffee }
+        cafe_view -.-> add_coffee_to_cafe(Add Coffee To Cafe) --o add_coffee_to_cafe_form>Add Coffee To Cafe Form]
+        cafe_coffee_list --> cafe_coffee_view[Cafe Coffee View]
+        cafe_coffee_view -.-> update_cafe_coffee(Update Cafe Coffee) --o update_cafe_coffee_form>Update Cafe Coffee Form]
+        cafe_coffee_view --> coffee_view
+        cafe_coffee_view -.-> cafe_coffee_ratings_view(Cafe Coffee Ratings)
+        cafe_coffee_ratings_view -.-> rate_cafe_coffee_actions[[Cafe Coffee Rating]]
+
+        subgraph cafe_coffee_rating_actions_graph["Cafe Coffee Rating"]
+            rate_cafe_coffee_actions --> rate_cafe_coffee(Rate Cafe Coffee) --o rate_cafe_coffee_form>Rate Cafe Coffee Form]
+            rate_cafe_coffee_actions --> update_cafe_coffee_rating(Update Cafe Coffee Rating) --o rate_cafe_coffee_form
+            rate_cafe_coffee_actions --> remove_cafe_coffee_rating(Remove Cafe Coffee Rating)
+        end
+
+        cafe_coffee_view -.-> save_unsave_cafe_coffee(Save/Unsave Cafe Coffee)
+    end
+
+    subgraph profile_graph["Profile"]
+        profile --> user_info[/User Info/]
+        user_info -.-> update_user_info(Update User Info) --o update_user_info_form>Update User Info Form]
+        profile -.-> update_password --o update_password_form
+        profile -.-> rated_cafe_coffee_list(Rated Cafe Coffees)
+        rated_cafe_coffee_list --> list_of_cafe_coffees[/List Of Cafe Coffees/] --o search_cafe_coffee@{ shape: fr-rect, lable: Search Cafe Coffee}
+        list_of_cafe_coffees --> cafe_coffee_view
+        profile -.-> ranked_coffee_list(Ranked Coffees)
+        ranked_coffee_list --> coffee_list
+        ranked_coffee_list -.-> trigger_ranking(Trigger Coffee Ranking)
+        profile -.-> saved_cafe_coffees(Saved Cafe Coffees)
+        saved_cafe_coffees --> list_of_cafe_coffees
+        profile -.-> saved_coffees(Saved Coffees)
+        saved_coffees --> coffee_list
+    end

@@ -1,26 +1,56 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
-import '@/global.css';
-
 import { Platform } from 'react-native';
+
+export const BrandColors = {
+  coffeeBrown: '#6F4E37',
+  darkEspresso: '#4A342A',
+  roastedAmber: '#6A3005',
+  mutedBurgundy: '#7F4545',
+  softRoseBrown: '#965353',
+  creamWhite: '#FAF6F2',
+  warmSand: '#F2EAE2',
+  parchmentBorder: '#E2D5C8',
+  espressoBlack: '#1E1410',
+  darkRoastSurface: '#2A1E19',
+  darkRoastElevated: '#362721',
+  darkRoastBorder: '#4E3A31',
+} as const;
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: BrandColors.darkEspresso,
+    background: BrandColors.creamWhite,
+    backgroundElement: BrandColors.warmSand,
+    backgroundSelected: '#E7D9CB',
+    card: '#FFFFFF',
+    border: BrandColors.parchmentBorder,
+    textSecondary: '#735C50',
+    primary: BrandColors.coffeeBrown,
+    primaryDark: BrandColors.darkEspresso,
+    secondary: BrandColors.roastedAmber,
+    accent: BrandColors.softRoseBrown,
+    danger: BrandColors.mutedBurgundy,
+    onPrimary: '#FFFFFF',
+    tabBarBackground: '#FFFFFF',
+    tabBarActive: BrandColors.coffeeBrown,
+    tabBarInactive: '#9B8578',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#F7EFE8',
+    background: BrandColors.espressoBlack,
+    backgroundElement: BrandColors.darkRoastSurface,
+    backgroundSelected: BrandColors.darkRoastElevated,
+    card: BrandColors.darkRoastSurface,
+    border: BrandColors.darkRoastBorder,
+    textSecondary: '#C8B8AD',
+    primary: BrandColors.coffeeBrown,
+    primaryDark: BrandColors.darkEspresso,
+    secondary: BrandColors.roastedAmber,
+    accent: BrandColors.softRoseBrown,
+    danger: BrandColors.mutedBurgundy,
+    onPrimary: '#FFFFFF',
+    tabBarBackground: BrandColors.darkEspresso,
+    tabBarActive: '#F7EFE8',
+    tabBarInactive: '#B8A396',
   },
 } as const;
 
@@ -28,13 +58,9 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {
@@ -59,6 +85,13 @@ export const Spacing = {
   four: 24,
   five: 32,
   six: 64,
+} as const;
+
+export const Radii = {
+  small: 8,
+  medium: 12,
+  large: 16,
+  pill: 999,
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
