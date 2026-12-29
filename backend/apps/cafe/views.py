@@ -13,7 +13,7 @@ from tortoise.expressions import Q
 from tortoise.functions import Avg
 from tortoise.query_utils import Prefetch
 from utils.attach_data import attach_user_data_to_cafe_coffee
-from utils.file_handler import upload_file_to_bucket
+from utils.file_handler import compress_image_for_upload, upload_file_to_bucket
 from utils.json_actions import simplify_json
 
 from .schemas import (
@@ -346,16 +346,25 @@ async def upload_images_view(
     if uploaded_file.content_type not in ("image/jpeg", "image/png"):
         raise HTTPException(status_code=415, detail="Unsupported file type")
 
+    try:
+        compressed_file, filename, content_type = compress_image_for_upload(
+            fileobj=uploaded_file.file,
+            filename=uploaded_file.filename or "upload",
+            content_type=uploaded_file.content_type,
+        )
+    except (OSError, ValueError):
+        raise HTTPException(status_code=415, detail="Invalid image file") from None
+
     file_path = (
         "coffees/"
         if image_for == ImageFor.COFFEE
         else f"user_cafe_coffees/{user_id!s}/"
     )
     file_id = upload_file_to_bucket(
-        fileobj=uploaded_file.file,
+        fileobj=compressed_file,
         file_path=file_path,
-        filename=uploaded_file.filename,
-        content_type=uploaded_file.content_type,
+        filename=filename,
+        content_type=content_type,
     )
     return CustomJSONResponse(
         message="File uploaded successfully", content={"image_id": file_id}
