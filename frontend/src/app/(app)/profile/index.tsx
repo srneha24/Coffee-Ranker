@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -76,6 +76,8 @@ export default function ProfileScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [coffees, setCoffees] = useState<Coffee[]>([]);
+  const [hasLoadedCoffees, setHasLoadedCoffees] = useState(false);
+  const coffeeRequestRef = useRef<Promise<void> | null>(null);
   const [isCoffeeDropdownOpen, setIsCoffeeDropdownOpen] = useState(false);
 
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -84,12 +86,6 @@ export default function ProfileScreen() {
   const [draftFlavourPrefs, setDraftFlavourPrefs] = useState<string[]>([]);
   const [editError, setEditError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-
-  useEffect(() => {
-    getCoffees()
-      .then(setCoffees)
-      .catch(() => setCoffees([]));
-  }, []);
 
   const loadProfile = useCallback(async (refresh = false) => {
     if (refresh) {
@@ -114,6 +110,24 @@ export default function ProfileScreen() {
     }, [loadProfile])
   );
 
+  const loadCoffeeOptions = useCallback(() => {
+    if (hasLoadedCoffees || coffeeRequestRef.current) {
+      return;
+    }
+
+    coffeeRequestRef.current = getCoffees()
+      .then((availableCoffees) => {
+        setCoffees(availableCoffees);
+        setHasLoadedCoffees(true);
+      })
+      .catch(() => {
+        setCoffees([]);
+      })
+      .finally(() => {
+        coffeeRequestRef.current = null;
+      });
+  }, [hasLoadedCoffees]);
+
   const openEditModal = () => {
     if (!user) {
       return;
@@ -122,6 +136,7 @@ export default function ProfileScreen() {
     setDraftName(user.name);
     setDraftCoffeePrefs(user.coffee_preferences);
     setDraftFlavourPrefs(user.flavour_note_preferences);
+    loadCoffeeOptions();
     setIsEditOpen(true);
   };
 
