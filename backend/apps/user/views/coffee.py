@@ -23,7 +23,6 @@ from tortoise.functions import Avg, Count
 from tortoise.query_utils import Prefetch
 from tortoise.transactions import in_transaction
 from utils.attach_data import (
-    attach_coffee_and_rating_data_to_cafe_coffee,
     attach_coffee_data_to_cafe_coffee,
     attach_user_data_to_cafe_coffee,
     attach_user_data_to_coffees,
@@ -101,21 +100,31 @@ async def get_coffee_ratings_view(cafe_coffee_id: int, user_id: int):
 async def get_all_coffee_ratings_view(user_id: int, search: str | None):
     cafe_coffees = (
         CafeCoffee.filter(user_coffee_ratings__user_id=user_id)
-        .select_related("cafe", "coffee")
         .prefetch_related(
+            "cafe",
+            "coffee",
             Prefetch(
                 "user_coffee_ratings", queryset=UserCoffeeRating.filter(user_id=user_id)
             )
         )
-        .order_by("cafe__name", "coffee__name")
-        .distinct()
+        .annotate(
+            average_rating=Avg(
+                "user_coffee_ratings__rating",
+                _filter=Q(user_coffee_ratings__user_id=user_id),
+            ),
+            total_ratings=Count(
+                "user_coffee_ratings__id",
+                _filter=Q(user_coffee_ratings__user_id=user_id),
+            ),
+        )
+        .order_by("-average_rating", "cafe_id", "coffee_id")
     )
     if search:
         cafe_coffees = cafe_coffees.filter(
             Q(cafe__name__icontains=search) | Q(coffee__name__icontains=search)
         )
     cafe_coffees = await cafe_coffees
-    await attach_coffee_and_rating_data_to_cafe_coffee(
+    await attach_coffee_data_to_cafe_coffee(
         cafe_coffees=cafe_coffees, user_id=user_id
     )
     return CustomJSONResponse(
@@ -174,22 +183,35 @@ async def get_highest_rated_cafe_coffee_view(user_id: int):
         .limit(1)
         .values("cafe_coffee_id", "avg_rating", "total")
     )
-    highest_rated = (
-        await CafeCoffee.get(id=coffee_ratings[0]["cafe_coffee_id"])
-        .select_related("cafe", "coffee")
-        .prefetch_related(
-            Prefetch(
-                "user_coffee_ratings", queryset=UserCoffeeRating.filter(user_id=user_id)
+    highest_rated = None
+    if coffee_ratings:
+        highest_rated = await (
+            CafeCoffee.filter(id=coffee_ratings[0]["cafe_coffee_id"])
+            .prefetch_related(
+                "cafe",
+                "coffee",
+                Prefetch(
+                    "user_coffee_ratings",
+                    queryset=UserCoffeeRating.filter(user_id=user_id),
+                ),
             )
+            .annotate(
+                average_rating=Avg(
+                    "user_coffee_ratings__rating",
+                    _filter=Q(user_coffee_ratings__user_id=user_id),
+                ),
+                total_ratings=Count(
+                    "user_coffee_ratings__id",
+                    _filter=Q(user_coffee_ratings__user_id=user_id),
+                ),
+            )
+            .get()
         )
-        if coffee_ratings
-        else None
-    )
 
     if not highest_rated:
         raise HTTPException(status_code=404, detail="No coffee ratings found")
 
-    await attach_coffee_and_rating_data_to_cafe_coffee(
+    await attach_coffee_data_to_cafe_coffee(
         cafe_coffees=[highest_rated], user_id=user_id
     )
 
