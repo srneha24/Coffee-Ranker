@@ -99,8 +99,9 @@ export function EditorDialog({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [branches, setBranches] = useState(
-    ((entry as Cafe | undefined)?.branches ?? []).join(", "),
+    (entry as Cafe | undefined)?.branches ?? [],
   );
+  const [branchDraft, setBranchDraft] = useState("");
   const [description, setDescription] = useState(
     (entry as Coffee | undefined)?.description ?? "",
   );
@@ -165,9 +166,13 @@ export function EditorDialog({
       }
 
       if (kind === "cafe") {
+        const requestedBranches = addBranches(branches, parseList(branchDraft));
+        if (requestedBranches.length === 0) {
+          throw new Error("Add at least one cafe branch.");
+        }
+
         if (isEditing) {
           const currentBranches = (entry as Cafe).branches;
-          const requestedBranches = parseList(branches);
           const removedBranches = currentBranches.filter(
             (branch) => !requestedBranches.includes(branch),
           );
@@ -196,7 +201,7 @@ export function EditorDialog({
         } else {
           await apiRequest<Cafe>("/admin/cafes", {
             method: "POST",
-            body: JSON.stringify({ name: name.trim(), branches: parseList(branches) }),
+            body: JSON.stringify({ name: name.trim(), branches: requestedBranches }),
           });
         }
         await onSaved(
@@ -456,15 +461,20 @@ export function EditorDialog({
                     required
                   />
                 </label>
-                <label>
-                  Branches <span className="label-note">Separate with commas</span>
-                  <input
-                    value={branches}
-                    onChange={(event) => setBranches(event.target.value)}
-                    placeholder="Mirpur-2, Banani"
-                    required
-                  />
-                </label>
+                <BranchEditor
+                  branches={branches}
+                  draft={branchDraft}
+                  onDraftChange={setBranchDraft}
+                  onAdd={() => {
+                    setBranches((current) => addBranches(current, parseList(branchDraft)));
+                    setBranchDraft("");
+                  }}
+                  onRemove={(branch) =>
+                    setBranches((current) =>
+                      current.filter((currentBranch) => currentBranch !== branch),
+                    )
+                  }
+                />
               </>
             ))}
           {kind === "coffee" &&
@@ -1125,7 +1135,6 @@ export function MenuDialog({
         <div className="menu-list">
           {menuItems.map((item) => (
             <div className="menu-item" key={item.id}>
-              <span className="table-icon coffee-icon">◌</span>
               <div>
                 <strong>{item.name}</strong>
                 <small>
@@ -1298,6 +1307,77 @@ export function MenuDialog({
       </section>
     </div>
   );
+}
+
+function BranchEditor({
+  branches,
+  draft,
+  onDraftChange,
+  onAdd,
+  onRemove,
+}: {
+  branches: string[];
+  draft: string;
+  onDraftChange: (value: string) => void;
+  onAdd: () => void;
+  onRemove: (branch: string) => void;
+}) {
+  return (
+    <div className="branch-editor">
+      <span className="branch-editor-label">Branches</span>
+      <div className="branch-editor-box">
+        {branches.map((branch) => (
+          <span className="branch-editor-chip" key={branch}>
+            {branch}
+            <button
+              type="button"
+              aria-label={`Remove ${branch}`}
+              onClick={() => onRemove(branch)}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        <div className="branch-editor-entry">
+          <input
+            aria-label="New branch name"
+            value={draft}
+            onChange={(event) => onDraftChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                onAdd();
+              }
+            }}
+            placeholder="Type a branch name"
+          />
+          <button type="button" className="button quiet" onClick={onAdd}>
+            Add branch
+          </button>
+        </div>
+      </div>
+      <small className="branch-editor-hint">
+        {branches.length} {branches.length === 1 ? "branch" : "branches"}. Press Enter or
+        choose Add branch; separate several names with commas.
+      </small>
+    </div>
+  );
+}
+
+function addBranches(currentBranches: string[], incomingBranches: string[]) {
+  const existingNames = new Set(
+    currentBranches.map((branch) => branch.trim().toLowerCase()),
+  );
+  const uniqueIncomingBranches = incomingBranches
+    .map((branch) => branch.trim())
+    .filter((branch) => {
+      const normalizedName = branch.toLowerCase();
+      if (!normalizedName || existingNames.has(normalizedName)) return false;
+      existingNames.add(normalizedName);
+      return true;
+    });
+
+  return [...currentBranches, ...uniqueIncomingBranches];
 }
 
 function parseList(value: string): string[] {

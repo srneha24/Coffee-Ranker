@@ -787,7 +787,11 @@ function CafesTable({
                 </div>
               </td>
               <td>
-                <div className="branch-list">
+                <div
+                  className={`branch-list ${
+                    expandedCafeIds.has(cafe.id) ? "expanded" : ""
+                  }`}
+                >
                   {(expandedCafeIds.has(cafe.id)
                     ? cafe.branches
                     : cafe.branches.slice(0, 2)

@@ -15,11 +15,25 @@ import type {
   UploadImageResponse,
 } from '@/types/api';
 
-export function getCafes(search?: string): Promise<Cafe[]> {
-  const query = search?.trim()
-    ? `?search=${encodeURIComponent(search.trim())}`
-    : '';
-  return apiRequest<Cafe[]>(`/cafes${query}`);
+export function getCafes(search?: string): Promise<Cafe[]>;
+export function getCafes(
+  search: string | undefined,
+  withCoffees: true
+): Promise<CafeWithCoffees[]>;
+export function getCafes(
+  search?: string,
+  withCoffees = false
+): Promise<Cafe[] | CafeWithCoffees[]> {
+  const queryParts: string[] = [];
+  const trimmedSearch = search?.trim();
+  if (trimmedSearch) {
+    queryParts.push(`search=${encodeURIComponent(trimmedSearch)}`);
+  }
+  if (withCoffees) {
+    queryParts.push('with_coffees=true');
+  }
+  const query = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
+  return apiRequest<Cafe[] | CafeWithCoffees[]>(`/cafes${query}`);
 }
 
 export function getCafe(cafeId: number): Promise<Cafe> {

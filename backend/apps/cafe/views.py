@@ -42,23 +42,59 @@ async def create_cafe_view(payload: CreateCafePayload, created_by: int):
     )
 
 
-async def get_cafes_view(is_admin: bool, search: str | None):
-    cafes = Cafe.all().select_related("created_by").order_by("name")
+async def get_cafes_view(is_admin: bool, search: str | None, with_coffees: bool):
+    cafes = Cafe.all().order_by("name")
+
+    if is_admin:
+        cafes = cafes.select_related("created_by")
+
     if search:
-        cafes = cafes.filter(name__icontains=search)
+        cafes = cafes.filter(
+            Q(name__icontains=search)
+            | Q(cafe_coffees__name__icontains=search)
+            | Q(cafe_coffees__coffee__name__icontains=search)
+        ).distinct()
+
+    if with_coffees:
+        prefetch_fields = ["cafe_coffees", "cafe_coffees__coffee"]
+        if is_admin:
+            prefetch_fields.append("cafe_coffees__coffee__created_by")
+        cafes = cafes.prefetch_related(*prefetch_fields)
+
     cafes = await cafes
-    return CustomJSONResponse(
-        message="Cafes retrieved successfully",
-        content=[
-            (
-                simplify_json(CafeResponse.model_validate(cafe).model_dump())
-                if not is_admin
-                else simplify_json(AdminCafeResponse.model_validate(cafe).model_dump())
-            )
-            for cafe in cafes
-        ],
-        status_code=200,
-    )
+
+    if with_coffees:
+        return CustomJSONResponse(
+            message="Cafes retrieved successfully",
+            content=[
+                (
+                    simplify_json(
+                        CafeWithCoffeesResponse.model_validate(cafe).model_dump()
+                    )
+                    if not is_admin
+                    else simplify_json(
+                        AdminCafeWithCoffeesResponse.model_validate(cafe).model_dump()
+                    )
+                )
+                for cafe in cafes
+            ],
+            status_code=200,
+        )
+    else:
+        return CustomJSONResponse(
+            message="Cafes retrieved successfully",
+            content=[
+                (
+                    simplify_json(CafeResponse.model_validate(cafe).model_dump())
+                    if not is_admin
+                    else simplify_json(
+                        AdminCafeResponse.model_validate(cafe).model_dump()
+                    )
+                )
+                for cafe in cafes
+            ],
+            status_code=200,
+        )
 
 
 async def get_cafe_view(cafe_id: int):

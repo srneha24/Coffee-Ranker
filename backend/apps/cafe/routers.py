@@ -46,8 +46,14 @@ auth_level_router = APIRouter(
 
 
 @auth_level_router.get("")
-async def get_cafes(request: Request, search: str | None = Query(None, min_length=1)):
-    return await get_cafes_view(is_admin=request.state.is_admin, search=search)
+async def get_cafes(
+    request: Request,
+    search: str | None = Query(None, min_length=1),
+    with_coffees: bool = Query(False),
+):
+    return await get_cafes_view(
+        is_admin=request.state.is_admin, search=search, with_coffees=with_coffees
+    )
 
 
 @router.get("/{cafe_id}")
