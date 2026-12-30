@@ -8,6 +8,7 @@
     "scheme": "coffee-ranker",
     "userInterfaceStyle": "automatic",
     "android": {
+      "package": "com.srneha24.coffeeranker",
       "adaptiveIcon": {
         "backgroundColor": "#6F4E37",
         "foregroundImage": "./assets/icon.png"
