@@ -43,3 +43,18 @@ npm run web
 npm run lint
 npx tsc --noEmit
 ```
+
+## Build and publish with GitHub Actions
+
+The `Release APK` workflow
+([`../.github/workflows/build-apk.yml`](../.github/workflows/build-apk.yml))
+builds an Android release APK for `arm64-v8a`. Before running it, add the repository Actions variable `EXPO_PUBLIC_API_URL` with the production API base URL under **Settings → Secrets and variables → Actions → Variables**.
+
+To build and publish an APK as a GitHub Release, push a version tag that starts with `v`:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+The workflow attaches the generated APK to the release and generates release
+notes. To build without publishing a release, go to the repository's **Actions** tab, select **Release APK**, and choose **Run workflow**. That run uploads the APK as a workflow artifact instead.

@@ -110,8 +110,8 @@ Copy the printed hash, connect to the database with `psql`, and insert the
 admin row. Replace the example name, username, and hash with your values:
 
 ```sql
-INSERT INTO users (name, username, password, has_updated_password, is_admin, coffee_preferences, created_at, updated_at)
-VALUES ('Admin Name', 'admin_username', '<paste-hash-here>', FALSE, TRUE, '{}', NOW(), NOW());
+INSERT INTO users (name, username, password, has_updated_password, is_admin, coffee_preferences, flavour_note_preferences, created_at, updated_at)
+VALUES ('Admin Name', 'admin_username', '<paste-hash-here>', FALSE, TRUE, '{}', '{}', NOW(), NOW());
 ```
 
 The helper hashes the password you enter; it does not generate a password. Keep the original password available for signing in at `POST /auth/admin-login`.
