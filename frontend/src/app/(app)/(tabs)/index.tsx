@@ -162,7 +162,7 @@ export default function HomepageScreen() {
             <Pressable
               onPress={() =>
                 router.push(
-                  `/(app)/cafe/${highestCafeCoffee.cafe.id}/coffee/${highestCafeCoffee.coffee.id}`
+                  `/(app)/cafe/${highestCafeCoffee.cafe.id}/coffee/${highestCafeCoffee.id}`
                 )
               }
               style={styles.highlightInfo}>

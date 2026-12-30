@@ -166,7 +166,6 @@ async def bulk_add_coffee_to_cafe_view(
         raise HTTPException(status_code=404, detail="Cafe not found")
 
     coffees_to_add = []
-    coffee_ids_to_add = []
 
     for payload_coffee in payload.coffees:
         coffee = await Coffee.get_or_none(id=payload_coffee.coffee_id)
@@ -175,18 +174,6 @@ async def bulk_add_coffee_to_cafe_view(
                 status_code=404,
                 detail={"message": "Coffee not found", "id": payload_coffee.coffee_id},
             )
-
-        if await CafeCoffee.filter(coffee=coffee, cafe=cafe).exists():
-            raise HTTPException(
-                status_code=400,
-                detail={
-                    "message": "Coffee already added to cafe",
-                    "id": payload_coffee.coffee_id,
-                },
-            )
-
-        if payload_coffee.coffee_id in coffee_ids_to_add:
-            continue
 
         price = {}
         if payload_coffee.price:
@@ -206,7 +193,6 @@ async def bulk_add_coffee_to_cafe_view(
                 description=payload_coffee.description,
             )
         )
-        coffee_ids_to_add.append(payload_coffee.coffee_id)
 
     await CafeCoffee.bulk_create(coffees_to_add)
     return CustomJSONResponse(
@@ -216,8 +202,8 @@ async def bulk_add_coffee_to_cafe_view(
     )
 
 
-async def remove_coffee_from_cafe_view(cafe_id: int, coffee_id: int):
-    cafe_coffee = await CafeCoffee.get_or_none(cafe_id=cafe_id, coffee_id=coffee_id)
+async def remove_coffee_from_cafe_view(cafe_id: int, cafe_coffee_id: int):
+    cafe_coffee = await CafeCoffee.get_or_none(id=cafe_coffee_id, cafe_id=cafe_id)
     if not cafe_coffee:
         raise HTTPException(status_code=404, detail="Coffee not found in cafe")
 

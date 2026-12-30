@@ -76,7 +76,7 @@ export function UpdateCafeCoffeeModal({
 
     setIsSubmitting(true);
     try {
-      await updateCoffeeInCafe(cafeCoffee.cafe.id, cafeCoffee.coffee.id, {
+      await updateCoffeeInCafe(cafeCoffee.cafe.id, cafeCoffee.id, {
         description: description.trim() || undefined,
         price: parsedPrices.length > 0 ? parsedPrices : undefined,
       });

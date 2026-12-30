@@ -77,7 +77,7 @@ export default function SavedCafeCoffeesScreen() {
               key={cafeCoffee.id}
               onPress={() =>
                 router.push(
-                  `/(app)/cafe/${cafe.id}/coffee/${cafeCoffee.coffee.id}`
+                  `/(app)/cafe/${cafe.id}/coffee/${cafeCoffee.id}`
                 )
               }
               style={({ pressed }) => [

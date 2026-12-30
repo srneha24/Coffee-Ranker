@@ -162,7 +162,7 @@ export default function CafeDetailScreen() {
   const renderCafeCoffee = ({ item }: { item: CafeCoffeeItem }) => (
     <Pressable
       onPress={() =>
-        router.push(`/(app)/cafe/${cafe.id}/coffee/${item.coffee.id}`)
+        router.push(`/(app)/cafe/${cafe.id}/coffee/${item.id}`)
       }
       style={({ pressed }) => [
         styles.coffeeRow,

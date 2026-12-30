@@ -118,11 +118,11 @@ class CafeCoffee(Model):
 
     class Meta:
         table = "cafe_coffees"
-        unique_together = ("cafe", "coffee")
         indexes = (
             TrigramGinIndex(
                 fields=["name"],
             ),
+            Index(fields=("cafe_id", "coffee_id")),
         )
 
 

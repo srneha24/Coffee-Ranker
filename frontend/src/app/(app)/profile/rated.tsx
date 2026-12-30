@@ -85,7 +85,7 @@ export default function RatedCafeCoffeesScreen() {
             <Pressable
               onPress={() =>
                 router.push(
-                  `/(app)/cafe/${item.cafe.id}/coffee/${item.coffee.id}`
+                  `/(app)/cafe/${item.cafe.id}/coffee/${item.id}`
                 )
               }
               style={({ pressed }) => [

@@ -240,21 +240,21 @@ export function AdminApp() {
     });
   }
 
-  async function removeMenuCoffee(coffeeId: number) {
+  async function removeMenuCoffee(cafeCoffeeId: number) {
     if (!menuCafe) return;
-    await apiRequest<void>(`/admin/cafes/${menuCafe.id}/coffees/${coffeeId}`, {
+    await apiRequest<void>(`/admin/cafes/${menuCafe.id}/coffees/${cafeCoffeeId}`, {
       method: "DELETE",
     });
-    setMenuItems((current) => current.filter((entry) => entry.coffee.id !== coffeeId));
+    setMenuItems((current) => current.filter((entry) => entry.id !== cafeCoffeeId));
     setNotice({ tone: "success", text: "Coffee removed from cafe." });
   }
 
   async function updateMenuCoffee(
-    coffeeId: number,
+    cafeCoffeeId: number,
     menuPayload: UpdateCoffeeInCafePayload,
   ) {
     if (!menuCafe) return;
-    await apiRequest<CafeCoffee>(`/cafes/${menuCafe.id}/coffees/${coffeeId}`, {
+    await apiRequest<CafeCoffee>(`/cafes/${menuCafe.id}/coffees/${cafeCoffeeId}`, {
       method: "PATCH",
       body: JSON.stringify(menuPayload),
     });

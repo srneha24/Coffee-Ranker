@@ -8,7 +8,6 @@ from apps.admin.schemas import (
 from conf.responses import CustomJSONResponse
 from fastapi import File, HTTPException
 from models import Cafe, CafeCoffee, Coffee, UserCoffeeRank, UserSavedCoffee
-from tortoise.exceptions import IntegrityError
 from tortoise.expressions import Q
 from tortoise.functions import Avg
 from tortoise.query_utils import Prefetch
@@ -110,35 +109,28 @@ async def add_coffee_to_cafe_view(
     if not coffee_name:
         coffee_name = coffee.name
 
-    try:
-        cafe_coffee = await CafeCoffee.create(
-            cafe_id=cafe_id,
-            coffee=coffee,
-            name=coffee_name,
-            price=price,
-            description=payload.description,
-        )
-        await cafe_coffee.fetch_related(
-            "cafe", "cafe__created_by", "coffee", "coffee__created_by"
-        )
-        await attach_user_data_to_cafe_coffee(
-            cafe_coffees=[cafe_coffee], user_id=user_id
-        )
-        return CustomJSONResponse(
-            message="Coffee added to cafe successfully",
-            content=(
-                simplify_json(
-                    CafeCoffeeResponse.model_validate(cafe_coffee).model_dump()
-                )
-                if not is_admin
-                else simplify_json(
-                    AdminCafeCoffeeResponse.model_validate(cafe_coffee).model_dump()
-                )
-            ),
-            status_code=201,
-        )
-    except IntegrityError:
-        raise HTTPException(status_code=400, detail="Coffee already added to cafe")
+    cafe_coffee = await CafeCoffee.create(
+        cafe_id=cafe_id,
+        coffee=coffee,
+        name=coffee_name,
+        price=price,
+        description=payload.description,
+    )
+    await cafe_coffee.fetch_related(
+        "cafe", "cafe__created_by", "coffee", "coffee__created_by"
+    )
+    await attach_user_data_to_cafe_coffee(cafe_coffees=[cafe_coffee], user_id=user_id)
+    return CustomJSONResponse(
+        message="Coffee added to cafe successfully",
+        content=(
+            simplify_json(CafeCoffeeResponse.model_validate(cafe_coffee).model_dump())
+            if not is_admin
+            else simplify_json(
+                AdminCafeCoffeeResponse.model_validate(cafe_coffee).model_dump()
+            )
+        ),
+        status_code=201,
+    )
 
 
 async def get_coffees_in_cafe_view(
@@ -182,9 +174,9 @@ async def get_coffees_in_cafe_view(
     )
 
 
-async def get_coffee_in_cafe_view(cafe_id: int, coffee_id: int, user_id: int):
+async def get_coffee_in_cafe_view(cafe_id: int, cafe_coffee_id: int, user_id: int):
     cafe_coffee = await CafeCoffee.get_or_none(
-        cafe_id=cafe_id, coffee_id=coffee_id
+        id=cafe_coffee_id, cafe_id=cafe_id
     ).select_related("cafe", "coffee")
     if not cafe_coffee:
         raise HTTPException(status_code=404, detail="Coffee not found in cafe")
@@ -202,12 +194,12 @@ async def get_coffee_in_cafe_view(cafe_id: int, coffee_id: int, user_id: int):
 async def update_coffee_in_cafe_view(
     payload: UpdateCoffeeInCafePayload,
     cafe_id: int,
-    coffee_id: int,
+    cafe_coffee_id: int,
     is_admin: bool,
     user_id: int,
 ):
     cafe_coffee = await CafeCoffee.get_or_none(
-        cafe_id=cafe_id, coffee_id=coffee_id
+        id=cafe_coffee_id, cafe_id=cafe_id
     ).select_related("cafe", "cafe__created_by", "coffee", "coffee__created_by")
     if not cafe_coffee:
         raise HTTPException(status_code=404, detail="Coffee not found in cafe")

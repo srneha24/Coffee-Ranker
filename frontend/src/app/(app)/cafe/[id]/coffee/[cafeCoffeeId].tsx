@@ -31,12 +31,12 @@ import { formatDisplayDate } from '@/utils/date';
 import type { CafeCoffee, UserCoffeeRating } from '@/types/api';
 
 export default function CafeCoffeeDetailScreen() {
-  const { id, coffeeId } = useLocalSearchParams<{
+  const { id, cafeCoffeeId } = useLocalSearchParams<{
     id: string;
-    coffeeId: string;
+    cafeCoffeeId: string;
   }>();
   const cafeId = Number(id);
-  const parsedCoffeeId = Number(coffeeId);
+  const parsedCafeCoffeeId = Number(cafeCoffeeId);
   const colors = useTheme();
 
   const [cafeCoffee, setCafeCoffee] = useState<CafeCoffee | null>(null);
@@ -61,7 +61,7 @@ export default function CafeCoffeeDetailScreen() {
       }
 
       try {
-        const detail = await getCoffeeInCafe(cafeId, parsedCoffeeId);
+        const detail = await getCoffeeInCafe(cafeId, parsedCafeCoffeeId);
         setCafeCoffee(detail);
         const ratingData = await getCafeCoffeeRatings(detail.id);
         setRatings(ratingData.user_coffee_ratings);
@@ -72,7 +72,7 @@ export default function CafeCoffeeDetailScreen() {
         setIsRefreshing(false);
       }
     },
-    [cafeId, parsedCoffeeId]
+    [cafeId, parsedCafeCoffeeId]
   );
 
   useFocusEffect(

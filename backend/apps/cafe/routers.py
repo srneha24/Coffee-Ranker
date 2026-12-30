@@ -79,17 +79,17 @@ async def add_coffee_to_cafe(
     )
 
 
-@auth_level_router.patch("/{cafe_id}/coffees/{coffee_id}")
+@auth_level_router.patch("/{cafe_id}/coffees/{cafe_coffee_id}")
 async def update_coffee_in_cafe(
     request: Request,
     payload: UpdateCoffeeInCafePayload,
     cafe_id: int = Path(...),
-    coffee_id: int = Path(...),
+    cafe_coffee_id: int = Path(...),
 ):
     return await update_coffee_in_cafe_view(
         payload=payload,
         cafe_id=cafe_id,
-        coffee_id=coffee_id,
+        cafe_coffee_id=cafe_coffee_id,
         is_admin=request.state.is_admin,
         user_id=request.state.user,
     )
@@ -109,12 +109,12 @@ async def get_coffees_in_cafe(
     )
 
 
-@router.get("/{cafe_id}/coffees/{coffee_id}")
+@router.get("/{cafe_id}/coffees/{cafe_coffee_id}")
 async def get_coffee_in_cafe(
-    request: Request, cafe_id: int = Path(...), coffee_id: int = Path(...)
+    request: Request, cafe_id: int = Path(...), cafe_coffee_id: int = Path(...)
 ):
     return await get_coffee_in_cafe_view(
-        cafe_id=cafe_id, coffee_id=coffee_id, user_id=request.state.user
+        cafe_id=cafe_id, cafe_coffee_id=cafe_coffee_id, user_id=request.state.user
     )
 
 

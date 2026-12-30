@@ -38,7 +38,7 @@ export default function AppStackLayout() {
           options={{ title: 'Add Coffee to Cafe' }}
         />
         <Stack.Screen
-          name="cafe/[id]/coffee/[coffeeId]"
+          name="cafe/[id]/coffee/[cafeCoffeeId]"
           options={{ title: 'Cafe Coffee' }}
         />
         <Stack.Screen name="profile/index" options={{ title: 'Profile' }} />

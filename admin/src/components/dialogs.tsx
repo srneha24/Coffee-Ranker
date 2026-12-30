@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useState } from "react";
 import {
   AddCoffeeToCafePayload,
   apiRequest,
@@ -647,9 +647,9 @@ export function MenuDialog({
     payload: AddCoffeeToCafePayload | AddCoffeeToCafePayload[],
     bulk: boolean,
   ) => Promise<void>;
-  onRemove: (coffeeId: number) => Promise<void>;
+  onRemove: (cafeCoffeeId: number) => Promise<void>;
   onUpdate: (
-    coffeeId: number,
+    cafeCoffeeId: number,
     payload: UpdateCoffeeInCafePayload,
   ) => Promise<void>;
   onError: (error: unknown) => void;
@@ -667,11 +667,6 @@ export function MenuDialog({
   const [editPrices, setEditPrices] = useState([{ size: "", value: "" }]);
   const [editError, setEditError] = useState("");
   const [busy, setBusy] = useState(false);
-  const assignedIds = useMemo(
-    () => new Set(menuItems.map((item) => item.coffee.id)),
-    [menuItems],
-  );
-  const availableCoffees = coffees.filter((coffee) => !assignedIds.has(coffee.id));
 
   function updateBulkEntry(
     rowIndex: number,
@@ -759,10 +754,10 @@ export function MenuDialog({
     }
   }
 
-  async function removeCoffee(coffeeId: number) {
+  async function removeCoffee(cafeCoffeeId: number) {
     setBusy(true);
     try {
-      await onRemove(coffeeId);
+      await onRemove(cafeCoffeeId);
     } catch (error) {
       onError(error);
     } finally {
@@ -797,7 +792,7 @@ export function MenuDialog({
 
     setBusy(true);
     try {
-      await onUpdate(menuItem.coffee.id, {
+      await onUpdate(menuItem.id, {
         name: editName.trim(),
         description: editDescription.trim(),
         price: updatedPrices.length ? updatedPrices : undefined,
@@ -812,12 +807,6 @@ export function MenuDialog({
   }
 
   function renderBulkEntry(entry: MenuEntryDraft, rowIndex: number) {
-    const selectedByOtherEntry = (coffeeId: number) =>
-      bulkEntries.some(
-        (otherEntry, index) =>
-          index !== rowIndex && otherEntry.coffeeId === String(coffeeId),
-      );
-
     return (
       <article className="menu-bulk-entry" key={rowIndex}>
         <div className="bulk-row-title">
@@ -844,12 +833,8 @@ export function MenuDialog({
             disabled={busy}
           >
             <option value="">Choose from catalog…</option>
-            {availableCoffees.map((coffee) => (
-              <option
-                key={coffee.id}
-                value={coffee.id}
-                disabled={selectedByOtherEntry(coffee.id)}
-              >
+            {coffees.map((coffee) => (
+              <option key={coffee.id} value={coffee.id}>
                 {coffee.name}
               </option>
             ))}
@@ -1008,7 +993,7 @@ export function MenuDialog({
               }}
             >
               <option value="" disabled>Choose from catalog…</option>
-              {availableCoffees.map((coffee) => (
+              {coffees.map((coffee) => (
                 <option key={coffee.id} value={coffee.id}>
                   {coffee.name}
                 </option>
@@ -1126,7 +1111,7 @@ export function MenuDialog({
                 type="button"
                 className="button primary menu-bulk-submit"
                 onClick={() => void addCoffee()}
-                disabled={busy || availableCoffees.length === 0}
+                disabled={busy || coffees.length === 0}
               >
                 {busy ? "Adding…" : `Add ${bulkEntries.length} coffees`}
               </button>
@@ -1174,7 +1159,7 @@ export function MenuDialog({
                   aria-label={`Remove ${item.name} from cafe`}
                   title="Remove from cafe"
                   disabled={busy}
-                  onClick={() => void removeCoffee(item.coffee.id)}
+                  onClick={() => void removeCoffee(item.id)}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M4 7h16" />

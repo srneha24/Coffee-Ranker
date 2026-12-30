@@ -89,11 +89,13 @@ async def bulk_add_coffee_to_cafe(
     return await bulk_add_coffee_to_cafe_view(payload=payload, cafe_id=cafe_id)
 
 
-@router.delete("/cafes/{cafe_id}/coffees/{coffee_id}")
+@router.delete("/cafes/{cafe_id}/coffees/{cafe_coffee_id}")
 async def remove_coffee_from_cafe(
-    _request: Request, cafe_id: int = Path(...), coffee_id: int = Path(...)
+    _request: Request, cafe_id: int = Path(...), cafe_coffee_id: int = Path(...)
 ):
-    return await remove_coffee_from_cafe_view(cafe_id=cafe_id, coffee_id=coffee_id)
+    return await remove_coffee_from_cafe_view(
+        cafe_id=cafe_id, cafe_coffee_id=cafe_coffee_id
+    )
 
 
 @router.post("/coffees/bulk-create")

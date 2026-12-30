@@ -90,13 +90,13 @@ export default function AddCoffeeToCafeScreen() {
 
     setIsSubmitting(true);
     try {
-      await addCoffeeToCafe(cafeId, {
+      const created = await addCoffeeToCafe(cafeId, {
         coffee_id: selectedCoffeeId,
         name: customName.trim() || undefined,
         description: description.trim() || undefined,
         price: parsedPrices.length > 0 ? parsedPrices : undefined,
       });
-      router.replace(`/(app)/cafe/${cafeId}/coffee/${selectedCoffeeId}`);
+      router.replace(`/(app)/cafe/${cafeId}/coffee/${created.id}`);
     } catch (error) {
       const message =
         error instanceof ApiError

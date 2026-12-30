@@ -55,9 +55,9 @@ export function getCoffeesInCafe(
 
 export function getCoffeeInCafe(
   cafeId: number,
-  coffeeId: number
+  cafeCoffeeId: number
 ): Promise<CafeCoffee> {
-  return apiRequest<CafeCoffee>(`/cafes/${cafeId}/coffees/${coffeeId}`);
+  return apiRequest<CafeCoffee>(`/cafes/${cafeId}/coffees/${cafeCoffeeId}`);
 }
 
 export function addCoffeeToCafe(
@@ -72,10 +72,10 @@ export function addCoffeeToCafe(
 
 export function updateCoffeeInCafe(
   cafeId: number,
-  coffeeId: number,
+  cafeCoffeeId: number,
   payload: UpdateCoffeeInCafePayload
 ): Promise<CafeCoffee> {
-  return apiRequest<CafeCoffee>(`/cafes/${cafeId}/coffees/${coffeeId}`, {
+  return apiRequest<CafeCoffee>(`/cafes/${cafeId}/coffees/${cafeCoffeeId}`, {
     method: 'PATCH',
     body: payload,
   });
