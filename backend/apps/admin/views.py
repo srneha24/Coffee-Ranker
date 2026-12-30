@@ -188,9 +188,8 @@ async def bulk_add_coffee_to_cafe_view(
         if payload_coffee.coffee_id in coffee_ids_to_add:
             continue
 
-        price = None
+        price = {}
         if payload_coffee.price:
-            price = {}
             for coffee_price in payload_coffee.price:
                 price[title_case(coffee_price.size)] = coffee_price.value
 

@@ -104,6 +104,7 @@ class AddCoffeeToCafePayload(BaseModel):
 
 
 class UpdateCoffeeInCafePayload(BaseModel):
+    name: str | None = Field(default=None, min_length=1)
     price: list[_CafeCoffeePrice] | None = Field(default=None, min_length=1)
     description: str | None = Field(default=None)
 
