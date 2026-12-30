@@ -4,6 +4,7 @@ from models import Cafe, CafeCoffee, Coffee, User
 from tortoise.exceptions import IntegrityError
 from utils.json_actions import simplify_json
 from utils.password import hash_password
+from utils.text import title_case
 
 from .schemas import (
     AdminCafeResponse,
@@ -121,6 +122,8 @@ async def update_cafe_view(payload: UpdateCafePayload, cafe_id: int):
 
     if payload.branches:
         payload.branches = list(set(payload.branches + cafe.branches))
+    else:
+        payload.branches = None
 
     if payload.remove_branches:
         branches_removed = [
@@ -189,7 +192,7 @@ async def bulk_add_coffee_to_cafe_view(
         if payload_coffee.price:
             price = {}
             for coffee_price in payload_coffee.price:
-                price[coffee_price.size.title()] = coffee_price.value
+                price[title_case(coffee_price.size)] = coffee_price.value
 
         coffee_name = payload_coffee.name
         if not coffee_name:

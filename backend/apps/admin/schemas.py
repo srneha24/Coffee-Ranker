@@ -3,6 +3,7 @@ from models import Cafe, CafeCoffee, Coffee, User
 from pydantic import BaseModel, Field, field_validator, model_validator
 from tortoise.contrib.pydantic import pydantic_model_creator
 from utils.file_handler import get_file_url
+from utils.text import title_case
 
 
 class CreateUserPayload(BaseModel):
@@ -50,13 +51,13 @@ class AdminCreateCafePayload(BaseModel):
     @field_validator("name", mode="after")
     def capitalise_name(cls, value):
         if value:
-            value = value.title()
+            value = title_case(value)
         return value
 
     @field_validator("branches", mode="after")
     def capitalise_and_sort_branches(cls, value):
         if value:
-            value = sorted([v.title() for v in value])
+            value = sorted([title_case(branch) for branch in value])
         return value
 
 
@@ -76,13 +77,13 @@ class UpdateCafePayload(BaseModel):
     @field_validator("name", mode="after")
     def capitalise_name(cls, value):
         if value:
-            value = value.title()
+            value = title_case(value)
         return value
 
     @field_validator("branches", mode="after")
     def capitalise_and_sort_branches(cls, value):
         if value:
-            value = sorted([v.title() for v in value])
+            value = sorted([title_case(branch) for branch in value])
         return value
 
 
@@ -116,7 +117,7 @@ class UpdateCoffeePayload(BaseModel):
     @field_validator("name", mode="after")
     def capitalise_name(cls, value):
         if value:
-            value = value.title()
+            value = title_case(value)
         return value
 
 

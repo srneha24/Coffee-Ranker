@@ -15,6 +15,7 @@ from tortoise.query_utils import Prefetch
 from utils.attach_data import attach_user_data_to_cafe_coffee
 from utils.file_handler import compress_image_for_upload, upload_file_to_bucket
 from utils.json_actions import simplify_json
+from utils.text import title_case
 
 from .schemas import (
     AddBranchToCafe,
@@ -103,7 +104,7 @@ async def add_coffee_to_cafe_view(
     if payload.price:
         price = {}
         for coffee_price in payload.price:
-            price[coffee_price.size.title()] = coffee_price.value
+            price[title_case(coffee_price.size)] = coffee_price.value
 
     coffee_name = payload.name
     if not coffee_name:
@@ -217,7 +218,7 @@ async def update_coffee_in_cafe_view(
     if payload.price:
         price = cafe_coffee.price if cafe_coffee is not None else {}
         for coffee_price in payload.price:
-            price[coffee_price.size.title()] = coffee_price.value
+            price[title_case(coffee_price.size)] = coffee_price.value
 
         updates["price"] = price
 
