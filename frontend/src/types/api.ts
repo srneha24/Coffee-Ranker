@@ -122,6 +122,7 @@ export interface AddCoffeeToCafePayload {
 }
 
 export interface UpdateCoffeeInCafePayload {
+  name?: string;
   price?: CafeCoffeePrice[];
   description?: string;
 }

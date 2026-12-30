@@ -102,11 +102,23 @@ class AddCoffeeToCafePayload(BaseModel):
     price: list[_CafeCoffeePrice] | None = Field(default=None, min_length=1)
     description: str | None = Field(default=None)
 
+    @field_validator("name", mode="after")
+    def capitalise_name(cls, value):
+        if value:
+            value = title_case(value)
+        return value
+
 
 class UpdateCoffeeInCafePayload(BaseModel):
     name: str | None = Field(default=None, min_length=1)
     price: list[_CafeCoffeePrice] | None = Field(default=None, min_length=1)
     description: str | None = Field(default=None)
+
+    @field_validator("name", mode="after")
+    def capitalise_name(cls, value):
+        if value:
+            value = title_case(value)
+        return value
 
 
 _CafeCoffeeItemResponseBase = pydantic_model_creator(

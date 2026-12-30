@@ -37,6 +37,7 @@ export function UpdateCafeCoffeeModal({
   cafeCoffee,
 }: UpdateCafeCoffeeModalProps) {
   const colors = useTheme();
+  const [name, setName] = useState(cafeCoffee.name);
   const [description, setDescription] = useState(cafeCoffee.description ?? '');
   const [prices, setPrices] = useState<PriceDraft[]>(() => {
     const entries = cafeCoffee.price ? Object.entries(cafeCoffee.price) : [];
@@ -77,6 +78,7 @@ export function UpdateCafeCoffeeModal({
     setIsSubmitting(true);
     try {
       await updateCoffeeInCafe(cafeCoffee.cafe.id, cafeCoffee.id, {
+        name: name.trim() || undefined,
         description: description.trim() || undefined,
         price: parsedPrices.length > 0 ? parsedPrices : undefined,
       });
@@ -107,6 +109,13 @@ export function UpdateCafeCoffeeModal({
             <Ionicons name="close" size={24} color={colors.text} />
           </Pressable>
         </View>
+
+        <BrandInput
+          label="Coffee Name"
+          value={name}
+          onChangeText={setName}
+          placeholder="Coffee name at this cafe"
+        />
 
         <BrandInput
           label="Description"

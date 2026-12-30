@@ -95,9 +95,12 @@ export function unsaveCafeCoffee(cafeCoffeeId: number): Promise<void> {
   });
 }
 
-export function getSavedCafeCoffees() {
+export function getSavedCafeCoffees(search = '') {
+  const query = search.trim()
+    ? `?search=${encodeURIComponent(search.trim())}`
+    : '';
   return apiRequest<import('@/types/api').CafeWithCoffees[]>(
-    '/users/cafe-coffees/saves'
+    `/users/cafe-coffees/saves${query}`
   );
 }
 
@@ -113,8 +116,11 @@ export function unsaveCoffee(coffeeId: number): Promise<void> {
   });
 }
 
-export function getSavedCoffees(): Promise<Coffee[]> {
-  return apiRequest<Coffee[]>('/users/coffees/saves');
+export function getSavedCoffees(search = ''): Promise<Coffee[]> {
+  const query = search.trim()
+    ? `?search=${encodeURIComponent(search.trim())}`
+    : '';
+  return apiRequest<Coffee[]>(`/users/coffees/saves${query}`);
 }
 
 export function upsertCoffeeRank(

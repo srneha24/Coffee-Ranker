@@ -87,8 +87,10 @@ async def unsave_cafe_coffee(request: Request, cafe_coffee_id: int = Path(...)):
 
 
 @router.get("/cafe-coffees/saves")
-async def get_saved_cafe_coffees(request: Request):
-    return await get_saved_cafe_coffees_view(user_id=request.state.user)
+async def get_saved_cafe_coffees(
+    request: Request, search: str | None = Query(None, min_length=1)
+):
+    return await get_saved_cafe_coffees_view(user_id=request.state.user, search=search)
 
 
 @router.get("/ratings")
@@ -156,8 +158,10 @@ async def unsave_coffee(request: Request, coffee_id: int = Path(...)):
 
 
 @router.get("/coffees/saves")
-async def get_saved_coffees(request: Request):
-    return await get_saved_coffees_view(user_id=request.state.user)
+async def get_saved_coffees(
+    request: Request, search: str | None = Query(None, min_length=1)
+):
+    return await get_saved_coffees_view(user_id=request.state.user, search=search)
 
 
 @router.post("/coffees/rank")

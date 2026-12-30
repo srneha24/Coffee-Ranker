@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -11,6 +11,7 @@ import {
 
 import { getSavedCafeCoffees } from '@/api/users';
 import { RatingBadge } from '@/components/ui/badges';
+import { SearchBar } from '@/components/ui/search-bar';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -18,27 +19,37 @@ import type { CafeWithCoffees } from '@/types/api';
 
 export default function SavedCafeCoffeesScreen() {
   const colors = useTheme();
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [cafes, setCafes] = useState<CafeWithCoffees[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const loadSaved = useCallback(async (refresh = false) => {
-    if (refresh) {
-      setIsRefreshing(true);
-    } else {
-      setIsLoading(true);
-    }
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-    try {
-      const result = await getSavedCafeCoffees();
-      setCafes(result);
-    } catch {
-      setCafes([]);
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, []);
+  const loadSaved = useCallback(
+    async (refresh = false) => {
+      if (refresh) {
+        setIsRefreshing(true);
+      } else {
+        setIsLoading(true);
+      }
+
+      try {
+        const result = await getSavedCafeCoffees(debouncedSearch);
+        setCafes(result);
+      } catch {
+        setCafes([]);
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [debouncedSearch]
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -46,16 +57,20 @@ export default function SavedCafeCoffeesScreen() {
     }, [loadSaved])
   );
 
-  if (isLoading) {
-    return <LoadingState message="Loading saved cafe coffees..." />;
-  }
-
   return (
     <FlatList
       style={{ backgroundColor: colors.background }}
       data={cafes}
       keyExtractor={(item) => String(item.id)}
       contentContainerStyle={styles.listContent}
+      ListHeaderComponent={
+        <SearchBar
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search saved cafe coffees..."
+        />
+      }
+      ListHeaderComponentStyle={styles.searchWrap}
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}
@@ -98,11 +113,15 @@ export default function SavedCafeCoffeesScreen() {
         </View>
       )}
       ListEmptyComponent={
-        <EmptyState
-          icon="bookmark-outline"
-          title="No saved cafe coffees"
-          subtitle="Save coffees from a cafe menu to find them quickly here."
-        />
+        isLoading ? (
+          <LoadingState message="Loading saved cafe coffees..." />
+        ) : (
+          <EmptyState
+            icon="bookmark-outline"
+            title="No saved cafe coffees"
+            subtitle="Save coffees from a cafe menu to find them quickly here."
+          />
+        )
       }
     />
   );
@@ -113,6 +132,9 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.three,
     flexGrow: 1,
+  },
+  searchWrap: {
+    marginBottom: Spacing.three,
   },
   groupCard: {
     borderWidth: 1,

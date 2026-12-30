@@ -143,10 +143,13 @@ async def get_coffees_in_cafe_view(
     cafe_coffees = (
         CafeCoffee.filter(cafe_id=cafe_id)
         .select_related("coffee", "coffee__created_by")
-        .order_by("coffee__name")
+        .order_by("name", "coffee__name")
     )
     if search:
-        cafe_coffees = cafe_coffees.filter(coffee__name__icontains=search)
+        cafe_coffees = cafe_coffees.filter(
+            Q(name__icontains=search) | Q(coffee__name__icontains=search)
+        )
+
     cafe_coffees = await cafe_coffees
     if not is_admin:
         await attach_user_data_to_cafe_coffee(

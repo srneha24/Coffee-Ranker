@@ -105,7 +105,7 @@ async def get_all_coffee_ratings_view(user_id: int, search: str | None):
             "coffee",
             Prefetch(
                 "user_coffee_ratings", queryset=UserCoffeeRating.filter(user_id=user_id)
-            )
+            ),
         )
         .annotate(
             average_rating=Avg(
@@ -117,16 +117,14 @@ async def get_all_coffee_ratings_view(user_id: int, search: str | None):
                 _filter=Q(user_coffee_ratings__user_id=user_id),
             ),
         )
-        .order_by("-average_rating", "cafe_id", "coffee_id")
+        .order_by("-average_rating", "cafe_id", "name")
     )
     if search:
         cafe_coffees = cafe_coffees.filter(
             Q(cafe__name__icontains=search) | Q(coffee__name__icontains=search)
         )
     cafe_coffees = await cafe_coffees
-    await attach_coffee_data_to_cafe_coffee(
-        cafe_coffees=cafe_coffees, user_id=user_id
-    )
+    await attach_coffee_data_to_cafe_coffee(cafe_coffees=cafe_coffees, user_id=user_id)
     return CustomJSONResponse(
         message="Cafe coffee ratings retrieved successfully",
         content=[
@@ -245,12 +243,22 @@ async def unsave_cafe_coffee_view(cafe_coffee_id: int, user_id: int):
     return Response(status_code=204)
 
 
-async def get_saved_cafe_coffees_view(user_id: int):
+async def get_saved_cafe_coffees_view(user_id: int, search: str | None):
     cafe_coffees = (
-        await CafeCoffee.filter(user_saved_cafe_coffees__user_id=user_id)
+        CafeCoffee.filter(user_saved_cafe_coffees__user_id=user_id)
         .select_related("cafe", "coffee")
-        .order_by("cafe__name", "coffee__name")
+        .order_by("cafe__name", "name", "coffee__name")
     )
+
+    if search:
+        cafe_coffees = cafe_coffees.filter(
+            Q(name__icontains=search)
+            | Q(coffee__name__icontains=search)
+            | Q(cafe__name__icontains=search)
+        )
+
+    cafe_coffees = await cafe_coffees
+
     await attach_user_data_to_cafe_coffee(cafe_coffees=cafe_coffees, user_id=user_id)
 
     cafes_by_id = {}
@@ -467,9 +475,9 @@ async def unsave_coffee_view(coffee_id: int, user_id: int):
     return Response(status_code=204)
 
 
-async def get_saved_coffees_view(user_id: int):
+async def get_saved_coffees_view(user_id: int, search: str | None):
     coffees = (
-        await Coffee.filter(user_saved_coffees__user_id=user_id)
+        Coffee.filter(user_saved_coffees__user_id=user_id)
         .order_by("name")
         .prefetch_related(
             Prefetch(
@@ -486,6 +494,11 @@ async def get_saved_coffees_view(user_id: int):
         )
         .order_by("name")
     )
+
+    if search:
+        coffees = coffees.filter(name__icontains=search)
+
+    coffees = await coffees
 
     results = []
     for coffee in coffees:
