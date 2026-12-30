@@ -16,7 +16,7 @@ ENVIRONMENT = os.getenv("ENVIRONMENT")
 
 
 # URLs
-FRONTEND_URL = os.getenv("FRONTEND_URL")
+ADMIN_PANEL_URL = os.getenv("ADMIN_PANEL_URL")
 
 # DATABASE
 DB_HOST = os.getenv("DB_HOST")

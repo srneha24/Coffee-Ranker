@@ -20,13 +20,14 @@ uv sync
 Copy `.env.example` to `.env` and fill in the values for:
 
 - `JWT_SECRET`: a private signing secret
-- `FRONTEND_URL`: the frontend origin allowed by CORS, such as
-  `http://localhost:8081` when using Expo web
+- `ADMIN_PANEL_URL`: the admin panel origin allowed by CORS, such as
+  `http://localhost:3000`
 - `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`: your PostgreSQL
   connection settings
 - `NEON_OBJECT_STORAGE_ENDPOINT_URL`, `NEON_ACCESS_KEY_ID`,
   `NEON_SECRET_ACCESS_KEY`, `NEON_REGION`, and `NEON_BUCKET`: object storage
   settings used for image operations
+- `ENVIRONMENT`: the system environment; should be *local* or *prod*
 
 Make sure the database exists and is reachable before starting the API.
 

@@ -8,7 +8,7 @@ from apps.user.routers import router as user_router
 from conf.database import register_orm
 from conf.excpetion_handlers import exception_handlers
 from conf.middlewares import AuthenticationMiddleware
-from conf.settings import FRONTEND_URL
+from conf.settings import ADMIN_PANEL_URL
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware import Middleware
@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
 middlewares = [
     Middleware(
         CORSMiddleware,
-        allow_origins=[FRONTEND_URL],
+        allow_origins=[ADMIN_PANEL_URL],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
