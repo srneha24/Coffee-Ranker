@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { BrandButton } from '@/components/ui/brand-button';
+import { CoffeeLoader } from '@/components/ui/coffee-loader';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -11,7 +12,7 @@ export function LoadingState({ message = 'Loading...' }: { message?: string }) {
 
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color={colors.primary} />
+      <CoffeeLoader size={56} color={colors.primary} />
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
         {message}
       </Text>

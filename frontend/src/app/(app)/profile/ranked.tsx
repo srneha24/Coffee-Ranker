@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   RefreshControl,
@@ -18,6 +17,7 @@ import {
   upsertCoffeeRank,
 } from '@/api/users';
 import { RankedCoffeeShelf } from '@/components/ranked-coffee-shelf';
+import { CoffeeLoader } from '@/components/ui/coffee-loader';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -152,7 +152,7 @@ export default function RankedCoffeesScreen() {
             },
           ]}>
           {isTriggering ? (
-            <ActivityIndicator size="small" color={colors.onPrimary} />
+            <CoffeeLoader size={22} color={colors.onPrimary} />
           ) : (
             <Text style={[styles.triggerIcon, { color: colors.onPrimary }]}>
               𖤹
@@ -205,7 +205,7 @@ export default function RankedCoffeesScreen() {
                 borderColor: colors.border,
               },
             ]}>
-            <ActivityIndicator size="large" color={colors.primary} />
+            <CoffeeLoader size={52} color={colors.primary} />
             <Text style={[styles.overlayText, { color: colors.text }]}>
               {overlayMessage}
             </Text>

@@ -1,11 +1,12 @@
 import React from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
   type ViewStyle,
 } from 'react-native';
+
+import { CoffeeLoader } from '@/components/ui/coffee-loader';
 
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -61,7 +62,7 @@ export function BrandButton({
         style,
       ]}>
       {isLoading ? (
-        <ActivityIndicator size="small" color={textByVariant[variant]} />
+        <CoffeeLoader size={22} color={textByVariant[variant]} />
       ) : (
         <Text style={[styles.label, { color: textByVariant[variant] }]}>
           {title}
