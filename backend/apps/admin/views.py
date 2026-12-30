@@ -15,6 +15,7 @@ from .schemas import (
     CreateUserPayload,
     UpdateCafePayload,
     UpdateCoffeePayload,
+    UpdateUserPayload,
     UserAdminResponse,
 )
 
@@ -51,6 +52,30 @@ async def get_users_view():
             for user in users
         ],
         status_code=200,
+    )
+
+
+async def update_user_view(user_id: int, payload: UpdateUserPayload):
+    user = await User.get_or_none(id=user_id, is_admin=False).select_related(
+        "created_by"
+    )
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    elif user.has_updated_password:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot update user info of user who has an active account",
+        )
+
+    if payload.password:
+        payload.password = hash_password(payload.password)
+
+    user.update_from_dict(payload.model_dump(exclude_none=True, exclude_unset=True))
+    await user.save()
+
+    return CustomJSONResponse(
+        message="User updated successfully",
+        content=simplify_json(UserAdminResponse.model_validate(user).model_dump()),
     )
 
 

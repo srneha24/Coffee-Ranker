@@ -38,15 +38,20 @@ psql -U postgres -h localhost -p 5432
 ```
 
 At the `psql` prompt, create the database named by `DB_NAME` in `.env`
-(`coffee_ranker_db` in `.env.example`), then exit:
+(`coffee_ranker_db` in `.env.example`):
 
 ```sql
 CREATE DATABASE coffee_ranker_db;
-\q
 ```
 
 If you use a different database name, create that name instead and set the same
 value in `DB_NAME`.
+
+Add the Trigram extension for fuzzy matching queries:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+```
 
 ## Database migrations
 
@@ -104,8 +109,8 @@ Copy the printed hash, connect to the database with `psql`, and insert the
 admin row. Replace the example name, username, and hash with your values:
 
 ```sql
-INSERT INTO users (name, username, password, is_admin)
-VALUES ('Admin Name', 'admin_username', '<paste-hash-here>', TRUE);
+INSERT INTO users (name, username, password, has_updated_password, is_admin, coffee_preferences, created_at, updated_at)
+VALUES ('Admin Name', 'admin_username', '<paste-hash-here>', FALSE, TRUE, '{}', NOW(), NOW());
 ```
 
 The helper hashes the password you enter; it does not generate a password. Keep the original password available for signing in at `POST /auth/admin-login`.

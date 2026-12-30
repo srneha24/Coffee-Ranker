@@ -6,9 +6,15 @@ from utils.file_handler import get_file_url
 
 
 class CreateUserPayload(BaseModel):
-    name: str
-    username: str
+    name: str = Field(..., min_length=1)
+    username: str = Field(..., min_length=1)
     password: str = Field(..., min_length=8, max_length=32)
+
+
+class UpdateUserPayload(BaseModel):
+    name: str | None = Field(None, min_length=1)
+    username: str | None = Field(None, min_length=1)
+    password: str | None = Field(None, min_length=8, max_length=32)
 
 
 CreatedByUserResponse = pydantic_model_creator(
@@ -135,7 +141,7 @@ class AdminCoffeeResponse(_AdminCoffeeResponseBase):
     def set_image_url(self):
         if self.image_id:
             self.image_url = get_file_url(key=self.image_id)
-    
+
         return self
 
 
