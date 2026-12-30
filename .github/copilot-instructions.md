@@ -5,16 +5,17 @@
 Treat these restrictions as hard stops unless the user explicitly requests otherwise in the current task:
 
 - **No database migrations:** Never create, modify, or delete migration files, or run migration, rollback, or schema-push commands.
-- **No database model edits:** Never modify database model definitions, schemas, or ORM entity mappings.
+- **No database model edits:** Never modify database model definitions or ORM entity mappings. This includes database schema changes.
 - **No backend changes without explicit request:** Do not edit backend code (including API routes, server controllers/handlers, services, server actions, database queries, or backend configuration) unless the user explicitly asks for backend changes.
 - **No README edits without explicit request:** Do not modify `README` or documentation files unless the user explicitly instructs you to.
-- **Handling blocked dependencies:** If a task requires a restricted file or command above, do not make the change—state clearly what is missing or needed  by listing the exact files/commands that need changing or creating and ask how to proceed.
+- **Handling blocked dependencies:** If a task requires a restricted file or command above, do not make the change. State what is missing or needed by listing the exact files or commands and ask how to proceed.
 
 ## Repository layout
 
 - `backend/` is a FastAPI async application using Tortoise ORM and PostgreSQL/asyncpg.
 - `frontend/` is an Expo 58 / React Native 0.88 / React 19 application using Expo Router.
-- The frontend and backend are separate projects; run commands from the relevant subdirectory.
+- `admin/` is a Next.js 16 / React 19 / TypeScript web dashboard for administrators.
+- These are separate projects; run commands from the relevant subdirectory.
 
 ## Setup and commands
 
@@ -47,6 +48,25 @@ Run these from `frontend/`:
 No frontend test runner or test script is currently configured. Run lint and typecheck for focused frontend changes until test infrastructure is added.
 
 This repository does not use native `ios/` or `android/` directories. Configure native behavior through `frontend/app.json` and Expo config plugins; do not edit generated native projects by hand.
+
+### Admin dashboard
+
+Run these from `admin/`:
+
+- Install from the lockfile: `npm ci`
+- Start the development server: `npm run dev`
+- Lint: `npm run lint`
+- Typecheck: `npx tsc --noEmit`
+- Build and start production: `npm run build` and `npm run start`
+
+Set `NEXT_PUBLIC_API_URL` in `admin/.env` to the backend API base URL. The
+dashboard is a browser client and needs a backend URL reachable from the browser.
+It manages users, cafes, coffees, and cafe menus. No admin test runner is
+configured.
+
+Admin code lives under `admin/src/`; use the `@/*` alias for imports from
+`admin/src/*`. Before changing Next.js APIs, read the matching installed Next.js
+guide in `admin/node_modules/next/dist/docs/` and follow `admin/AGENTS.md`.
 
 ## Backend architecture
 
