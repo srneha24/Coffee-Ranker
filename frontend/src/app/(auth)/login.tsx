@@ -15,11 +15,13 @@ import { BrandButton } from '@/components/ui/brand-button';
 import { BrandInput } from '@/components/ui/brand-input';
 import { Radii, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
+import { useServerStatus } from '@/hooks/use-server-status';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function LoginScreen() {
   const colors = useTheme();
   const { signIn } = useAuth();
+  const serverStatus = useServerStatus();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -116,6 +118,11 @@ export default function LoginScreen() {
             onPress={handleLogin}
             isLoading={isSubmitting}
           />
+          {isSubmitting && serverStatus === 'waking' ? (
+            <Text style={[styles.wakingText, { color: colors.textSecondary }]}>
+              Waking up the server… this can take a moment after inactivity.
+            </Text>
+          ) : null}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -157,5 +164,10 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  wakingText: {
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });

@@ -5,10 +5,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BrandButton } from '@/components/ui/brand-button';
 import { CoffeeLoader } from '@/components/ui/coffee-loader';
 import { Spacing } from '@/constants/theme';
+import { useServerStatus } from '@/hooks/use-server-status';
 import { useTheme } from '@/hooks/use-theme';
 
 export function LoadingState({ message = 'Loading...' }: { message?: string }) {
   const colors = useTheme();
+  const serverStatus = useServerStatus();
 
   return (
     <View style={styles.container}>
@@ -16,6 +18,11 @@ export function LoadingState({ message = 'Loading...' }: { message?: string }) {
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
         {message}
       </Text>
+      {serverStatus === 'waking' ? (
+        <Text style={[styles.wakingHint, { color: colors.textSecondary }]}>
+          Waking up the server, this may take a moment…
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -74,6 +81,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
+  },
+  wakingHint: {
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 18,
+    opacity: 0.8,
   },
   actionButton: {
     marginTop: Spacing.two,

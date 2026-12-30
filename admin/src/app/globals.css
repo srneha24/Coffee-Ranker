@@ -282,6 +282,10 @@ input[type="file"] {
   color: #8d392f;
   background: #fff0ed;
 }
+.inline-notice.waking {
+  color: #6f5327;
+  background: #fdf6e7;
+}
 .screen-loading {
   min-height: 100vh;
   display: grid;
@@ -446,6 +450,24 @@ input[type="file"] {
   background: #6ca47c;
   border-radius: 50%;
   box-shadow: 0 0 0 3px #e8f2ea;
+}
+.live-dot.waking {
+  background: #c88b2e;
+  box-shadow: 0 0 0 3px #f8ecd5;
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+.live-dot.unreachable {
+  background: #b45648;
+  box-shadow: 0 0 0 3px #f8e5e2;
+}
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }
 .page-content {
   max-width: 1280px;

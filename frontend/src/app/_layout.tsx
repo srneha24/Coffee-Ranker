@@ -8,6 +8,7 @@ import {
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import React, { useEffect } from 'react';
+import { warmUpBackend } from '@/api/client';
 import { LoadingState } from '@/components/ui/state-views';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { ThemePreferenceProvider } from '@/context/theme-preference-context';
@@ -60,6 +61,10 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  useEffect(() => {
+    void warmUpBackend();
+  }, []);
+
   return (
     <ThemePreferenceProvider>
       <AuthProvider>

@@ -10,9 +10,13 @@ import {
   CafeCoffee,
   clearSession,
   Coffee,
+  getServerStatus,
   hasSession,
+  ServerStatus,
+  subscribeServerStatus,
   User,
   UpdateCoffeeInCafePayload,
+  warmUpBackend,
 } from "@/lib/api";
 import {
   ConfirmationDialog,
@@ -44,6 +48,11 @@ const sections: { id: Section; label: string; icon: string }[] = [
 
 export function AdminApp() {
   const authenticated = useSyncExternalStore(subscribeSession, hasSession, () => false);
+  const serverStatus = useSyncExternalStore(
+    subscribeServerStatus,
+    getServerStatus,
+    () => "connected" as ServerStatus,
+  );
   const themeMode = useSyncExternalStore(
     subscribeToTheme,
     getThemeMode,
@@ -93,6 +102,7 @@ export function AdminApp() {
   }, []);
 
   useEffect(() => {
+    void warmUpBackend();
     const timer = hasSession() ? window.setTimeout(() => void loadData(), 0) : undefined;
 
     const handleExpiredSession = () => {
@@ -339,6 +349,11 @@ export function AdminApp() {
                 </button>
               </div>
             </label>
+            {loginLoading && serverStatus === "waking" && (
+              <p className="inline-notice waking">
+                Waking up the server… this can take a moment after inactivity.
+              </p>
+            )}
             {notice && <p className={`inline-notice ${notice.tone}`}>{notice.text}</p>}
             <button className="button primary full" disabled={loginLoading}>
               {loginLoading ? "Signing in…" : "Sign in to workspace"}
@@ -406,8 +421,13 @@ export function AdminApp() {
             <span className="environment-badge">
               {systemEnvironment ?? "ENV …"}
             </span>
-            <span className="api-status">
-              <span className="live-dot" /> API connected
+            <span className={`api-status ${serverStatus}`}>
+              <span className={`live-dot ${serverStatus}`} />
+              {serverStatus === "waking"
+                ? "Waking server…"
+                : serverStatus === "unreachable"
+                  ? "API unreachable"
+                  : "API connected"}
             </span>
           </div>
         </header>
@@ -528,7 +548,11 @@ export function AdminApp() {
               </div>
               <section className="data-panel">
                 {loading ? (
-                  <div className="table-state">Loading {activeSection}…</div>
+                  <div className="table-state">
+                    {serverStatus === "waking"
+                      ? "Waking up server… this can take a moment after inactivity."
+                      : `Loading ${activeSection}…`}
+                  </div>
                 ) : activeSection === "users" ? (
                   <UsersTable
                     users={users}

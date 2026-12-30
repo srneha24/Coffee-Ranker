@@ -9,6 +9,19 @@ const BASE_URL =
   process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/$/, '') ||
   'http://127.0.0.1:8000';
 
+const REQUEST_TIMEOUT_MS = 60_000;
+const SLOW_REQUEST_THRESHOLD_MS = 3_500;
+const RETRY_DELAYS_MS = [2_000, 4_000];
+const TRANSIENT_GATEWAY_STATUSES = new Set([502, 503, 504]);
+const SAFE_RETRY_METHODS = new Set(['GET', 'HEAD']);
+const SAFE_RETRY_PATHS = new Set([
+  '/health',
+  '/auth/login',
+  '/auth/refresh',
+]);
+
+export type ServerStatus = 'connected' | 'waking' | 'unreachable';
+
 export class ApiError extends Error {
   status: number;
   data: unknown;
@@ -22,9 +35,18 @@ export class ApiError extends Error {
 }
 
 type SessionExpiredListener = () => void;
+type RefreshOutcome =
+  | { kind: 'refreshed'; accessToken: string }
+  | { kind: 'invalid' }
+  | { kind: 'unavailable'; error: ApiError };
 
 let sessionExpiredListener: SessionExpiredListener | null = null;
-let refreshPromise: Promise<string | null> | null = null;
+let refreshPromise: Promise<RefreshOutcome> | null = null;
+let warmUpPromise: Promise<void> | null = null;
+let serverStatus: ServerStatus = 'connected';
+let activeRequestCount = 0;
+let slowRequestTimer: ReturnType<typeof setTimeout> | null = null;
+const serverStatusListeners = new Set<() => void>();
 
 export function setSessionExpiredListener(
   listener: SessionExpiredListener | null
@@ -32,33 +54,200 @@ export function setSessionExpiredListener(
   sessionExpiredListener = listener;
 }
 
-async function performTokenRefresh(): Promise<string | null> {
+function setServerStatus(nextStatus: ServerStatus): void {
+  if (serverStatus === nextStatus) {
+    return;
+  }
+  serverStatus = nextStatus;
+  serverStatusListeners.forEach((listener) => listener());
+}
+
+export function getServerStatus(): ServerStatus {
+  return serverStatus;
+}
+
+export function subscribeServerStatus(onChange: () => void): () => void {
+  serverStatusListeners.add(onChange);
+  return () => {
+    serverStatusListeners.delete(onChange);
+  };
+}
+
+function beginTrackedRequest(): void {
+  activeRequestCount += 1;
+  if (activeRequestCount === 1 && serverStatus !== 'waking') {
+    slowRequestTimer = setTimeout(() => {
+      if (activeRequestCount > 0) {
+        setServerStatus('waking');
+      }
+    }, SLOW_REQUEST_THRESHOLD_MS);
+  }
+}
+
+function endTrackedRequest(): void {
+  activeRequestCount = Math.max(0, activeRequestCount - 1);
+  if (activeRequestCount === 0 && slowRequestTimer !== null) {
+    clearTimeout(slowRequestTimer);
+    slowRequestTimer = null;
+  }
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}
+
+function canRetryOnNetworkFailure(path: string, method: string): boolean {
+  return (
+    SAFE_RETRY_METHODS.has(method.toUpperCase()) ||
+    SAFE_RETRY_PATHS.has(path)
+  );
+}
+
+function createUnavailableError(
+  isTimeout: boolean,
+  status = 0
+): ApiError {
+  if (isTimeout) {
+    return new ApiError(
+      'The server took too long to respond while waking up. Please try again.',
+      status
+    );
+  }
+  return new ApiError(
+    'The server may be waking up or unreachable. Please try again shortly.',
+    status
+  );
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function fetchWithColdStartRetry(
+  path: string,
+  init: RequestInit
+): Promise<Response> {
+  const method = (init.method ?? 'GET').toUpperCase();
+  const url = `${BASE_URL}${path}`;
+  const maxAttempts = RETRY_DELAYS_MS.length + 1;
+
+  beginTrackedRequest();
+  try {
+    for (let attemptIndex = 0; attemptIndex < maxAttempts; attemptIndex += 1) {
+      const hasMoreAttempts = attemptIndex < maxAttempts - 1;
+      try {
+        const response = await fetchWithTimeout(url, init, REQUEST_TIMEOUT_MS);
+        const isTransientGateway = TRANSIENT_GATEWAY_STATUSES.has(
+          response.status
+        );
+
+        if (isTransientGateway) {
+          setServerStatus('waking');
+          if (hasMoreAttempts) {
+            await delay(RETRY_DELAYS_MS[attemptIndex]);
+            continue;
+          }
+          setServerStatus('unreachable');
+          throw createUnavailableError(false, response.status);
+        }
+
+        setServerStatus('connected');
+        return response;
+      } catch (error) {
+        if (error instanceof ApiError) {
+          throw error;
+        }
+        const isTimeout =
+          error instanceof Error && error.name === 'AbortError';
+        const shouldRetry =
+          hasMoreAttempts && canRetryOnNetworkFailure(path, method);
+
+        if (__DEV__) {
+          console.warn(`[API Network Error] ${method} ${url}`, error);
+        }
+
+        if (shouldRetry) {
+          setServerStatus('waking');
+          await delay(RETRY_DELAYS_MS[attemptIndex]);
+          continue;
+        }
+
+        setServerStatus('unreachable');
+        throw createUnavailableError(isTimeout);
+      }
+    }
+
+    setServerStatus('unreachable');
+    throw createUnavailableError(false);
+  } finally {
+    endTrackedRequest();
+  }
+}
+
+export function warmUpBackend(): Promise<void> {
+  if (!warmUpPromise) {
+    warmUpPromise = fetchWithColdStartRetry('/health', { method: 'GET' })
+      .then(() => undefined)
+      .catch(() => undefined)
+      .finally(() => {
+        warmUpPromise = null;
+      });
+  }
+  return warmUpPromise;
+}
+
+async function performTokenRefresh(): Promise<RefreshOutcome> {
   const { refreshToken } = await loadAuthSession();
   if (!refreshToken) {
-    return null;
+    return { kind: 'invalid' };
   }
 
   try {
-    const response = await fetch(`${BASE_URL}/auth/refresh`, {
+    const response = await fetchWithColdStartRetry('/auth/refresh', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: refreshToken }),
     });
 
+    if (response.status === 401 || response.status === 403) {
+      return { kind: 'invalid' };
+    }
+
     if (!response.ok) {
-      return null;
+      return {
+        kind: 'unavailable',
+        error: new ApiError(
+          `Session refresh failed (${response.status})`,
+          response.status
+        ),
+      };
     }
 
     const parsed = (await response.json()) as ApiResponse<RefreshResponse>;
     const tokens = parsed.data.token;
     await saveTokens(tokens.access_token, tokens.refresh_token);
-    return tokens.access_token;
-  } catch {
-    return null;
+    return { kind: 'refreshed', accessToken: tokens.access_token };
+  } catch (error) {
+    const apiError =
+      error instanceof ApiError ? error : createUnavailableError(false);
+    return { kind: 'unavailable', error: apiError };
   }
 }
 
-async function refreshAccessTokenSingleFlight(): Promise<string | null> {
+async function refreshAccessTokenSingleFlight(): Promise<RefreshOutcome> {
   if (!refreshPromise) {
     refreshPromise = performTokenRefresh().finally(() => {
       refreshPromise = null;
@@ -123,27 +312,21 @@ export async function apiRequest<T>(
     console.log(`[API] ${method} ${url}`);
   }
 
-  let response: Response;
-  try {
-    response = await fetch(url, requestInit);
-  } catch (error) {
-    if (__DEV__) {
-      console.warn(`[API Network Error] ${method} ${url}`, error);
-    }
-    throw error;
-  }
+  let response = await fetchWithColdStartRetry(path, requestInit);
 
   if (response.status === 401 && !skipAuth) {
-    const newAccessToken = await refreshAccessTokenSingleFlight();
-    if (newAccessToken) {
-      headers.Authorization = `Bearer ${newAccessToken}`;
-      response = await fetch(`${BASE_URL}${path}`, {
+    const refreshOutcome = await refreshAccessTokenSingleFlight();
+    if (refreshOutcome.kind === 'refreshed') {
+      headers.Authorization = `Bearer ${refreshOutcome.accessToken}`;
+      response = await fetchWithColdStartRetry(path, {
         ...requestInit,
         headers,
       });
-    } else {
+    } else if (refreshOutcome.kind === 'invalid') {
       await clearAuthSession();
       sessionExpiredListener?.();
+    } else {
+      throw refreshOutcome.error;
     }
   }
 
