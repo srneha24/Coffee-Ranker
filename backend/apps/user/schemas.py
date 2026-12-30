@@ -5,6 +5,7 @@ from models import CafeCoffee, User, UserCoffeeRating
 from pydantic import BaseModel, Field, field_validator, model_validator
 from tortoise.contrib.pydantic import pydantic_model_creator
 from utils.file_handler import get_file_url
+from utils.text import title_case
 
 
 class UpdatePasswordPayload(BaseModel):
@@ -44,25 +45,25 @@ class UpdateUserPayload(BaseModel):
     @field_validator("coffee_preferences", mode="after")
     def update_coffee_preference_case(cls, value):
         if value is not None:
-            return [pref.title() for pref in value]
+            return [title_case(preference) for preference in value]
         return value
 
     @field_validator("flavour_note_preferences", mode="after")
     def update_flavour_note_preference_case(cls, value):
         if value is not None:
-            return [pref.title() for pref in value]
+            return [title_case(preference) for preference in value]
         return value
 
     @field_validator("remove_coffee_preferences", mode="after")
     def update_remove_coffee_preference_case(cls, value):
         if value is not None:
-            return [pref.title() for pref in value]
+            return [title_case(preference) for preference in value]
         return value
 
     @field_validator("remove_flavour_note_preferences", mode="after")
     def update_remove_flavour_note_preference_case(cls, value):
         if value is not None:
-            return [pref.title() for pref in value]
+            return [title_case(preference) for preference in value]
         return value
 
 
@@ -104,19 +105,19 @@ class AddCoffeeRating(BaseModel):
     @field_validator("branch", mode="after")
     def capitalise_branch(cls, value):
         if value:
-            value = value.title()
+            value = title_case(value)
         return value
 
     @field_validator("coffee_additions", mode="after")
     def update_coffee_additions_case(cls, value):
         if value is not None:
-            return [ca.title() for ca in value]
+            return [title_case(addition) for addition in value]
         return value
 
     @field_validator("tags", mode="after")
     def update_tags_case(cls, value):
         if value is not None:
-            return [tag.title() for tag in value]
+            return [title_case(tag) for tag in value]
         return value
 
 
