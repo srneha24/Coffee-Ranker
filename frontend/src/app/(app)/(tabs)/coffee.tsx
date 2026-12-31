@@ -68,7 +68,7 @@ export default function CoffeeListScreen() {
       </View>
 
       {isLoading ? (
-        <LoadingState message="Loading coffees..." />
+        <LoadingState message="Brewing coffees..." />
       ) : (
         <FlatList
           key="coffee-grid-2-columns"
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   createButton: {
     position: 'absolute',
     right: Spacing.three,
-    bottom: BottomTabInset + Spacing.three,
+    bottom: Spacing.three,
     width: 56,
     height: 56,
     borderRadius: Radii.pill,

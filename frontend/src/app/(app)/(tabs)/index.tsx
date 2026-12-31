@@ -22,13 +22,17 @@ import { BrandButton } from '@/components/ui/brand-button';
 import { LoadingState } from '@/components/ui/state-views';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import type { Coffee, UserCafeCoffeeRating } from '@/types/api';
+import type {
+  HighestRankedCoffee,
+  UserCafeCoffeeRatingSummary,
+} from '@/types/api';
 
 export default function HomepageScreen() {
   const colors = useTheme();
-  const [highestCoffee, setHighestCoffee] = useState<Coffee | null>(null);
+  const [highestCoffee, setHighestCoffee] =
+    useState<HighestRankedCoffee | null>(null);
   const [highestCafeCoffee, setHighestCafeCoffee] =
-    useState<UserCafeCoffeeRating | null>(null);
+    useState<UserCafeCoffeeRatingSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 

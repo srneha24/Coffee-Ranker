@@ -120,7 +120,7 @@ export default function LoginScreen() {
           />
           {isSubmitting && serverStatus === 'waking' ? (
             <Text style={[styles.wakingText, { color: colors.textSecondary }]}>
-              Waking up the server… this can take a moment after inactivity.
+              Heating up the espresso machine...
             </Text>
           ) : null}
         </View>

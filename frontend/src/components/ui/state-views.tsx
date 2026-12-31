@@ -20,7 +20,7 @@ export function LoadingState({ message = 'Loading...' }: { message?: string }) {
       </Text>
       {serverStatus === 'waking' ? (
         <Text style={[styles.wakingHint, { color: colors.textSecondary }]}>
-          Waking up the server, this may take a moment…
+          Heating up the espresso machine...
         </Text>
       ) : null}
     </View>

@@ -7,8 +7,8 @@ from utils.password import hash_password
 from utils.text import title_case
 
 from .schemas import (
-    AdminCafeResponse,
-    AdminCoffeeResponse,
+    AdminCafeMutationResponse,
+    AdminCoffeeMutationResponse,
     AdminCreateCafePayload,
     BulkAddCoffeesToCafePayload,
     BulkCreateCafesPayload,
@@ -17,6 +17,7 @@ from .schemas import (
     UpdateCafePayload,
     UpdateCoffeePayload,
     UpdateUserPayload,
+    UserAdminMutationResponse,
     UserAdminResponse,
 )
 
@@ -57,9 +58,7 @@ async def get_users_view():
 
 
 async def update_user_view(user_id: int, payload: UpdateUserPayload):
-    user = await User.get_or_none(id=user_id, is_admin=False).select_related(
-        "created_by"
-    )
+    user = await User.get_or_none(id=user_id, is_admin=False)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     elif user.has_updated_password:
@@ -76,7 +75,9 @@ async def update_user_view(user_id: int, payload: UpdateUserPayload):
 
     return CustomJSONResponse(
         message="User updated successfully",
-        content=simplify_json(UserAdminResponse.model_validate(user).model_dump()),
+        content=simplify_json(
+            UserAdminMutationResponse.model_validate(user).model_dump()
+        ),
     )
 
 
@@ -93,10 +94,11 @@ async def create_cafe_view(payload: AdminCreateCafePayload, created_by: int):
     cafe = await Cafe.create(
         name=payload.name, branches=payload.branches, created_by_id=created_by
     )
-    await cafe.fetch_related("created_by")
     return CustomJSONResponse(
         message="Cafe created successfully",
-        content=simplify_json(AdminCafeResponse.model_validate(cafe).model_dump()),
+        content=simplify_json(
+            AdminCafeMutationResponse.model_validate(cafe).model_dump()
+        ),
         status_code=201,
     )
 
@@ -116,7 +118,7 @@ async def bulk_create_cafe_view(payload: BulkCreateCafesPayload, created_by: int
 
 
 async def update_cafe_view(payload: UpdateCafePayload, cafe_id: int):
-    cafe = await Cafe.get_or_none(id=cafe_id).select_related("created_by")
+    cafe = await Cafe.get_or_none(id=cafe_id)
     if not cafe:
         raise HTTPException(status_code=404, detail="Cafe not found")
 
@@ -144,7 +146,9 @@ async def update_cafe_view(payload: UpdateCafePayload, cafe_id: int):
     await cafe.save()
     return CustomJSONResponse(
         message="Cafe updated successfully",
-        content=simplify_json(AdminCafeResponse.model_validate(cafe).model_dump()),
+        content=simplify_json(
+            AdminCafeMutationResponse.model_validate(cafe).model_dump()
+        ),
         status_code=200,
     )
 
@@ -232,7 +236,7 @@ async def bulk_create_coffee_view(payload: BulkCreateCoffeesPayload, created_by:
 
 
 async def update_coffee_view(payload: UpdateCoffeePayload, coffee_id: int):
-    coffee = await Coffee.get_or_none(id=coffee_id).select_related("created_by")
+    coffee = await Coffee.get_or_none(id=coffee_id)
     if not coffee:
         raise HTTPException(status_code=404, detail="Coffee not found")
 
@@ -240,7 +244,9 @@ async def update_coffee_view(payload: UpdateCoffeePayload, coffee_id: int):
     await coffee.save()
     return CustomJSONResponse(
         message="Coffee updated successfully",
-        content=simplify_json(AdminCoffeeResponse.model_validate(coffee).model_dump()),
+        content=simplify_json(
+            AdminCoffeeMutationResponse.model_validate(coffee).model_dump()
+        ),
         status_code=200,
     )
 

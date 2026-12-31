@@ -54,7 +54,9 @@ export type CafeCoffee = {
   name: string;
   description?: string | null;
   price?: Record<string, number> | null;
-  coffee: Coffee;
+  created_at: string;
+  updated_at: string;
+  coffee: Pick<Coffee, "description" | "created_at" | "updated_at">;
 };
 
 export type CafeCoffeePrice = {
@@ -213,7 +215,7 @@ async function fetchWithColdStartRetry(
         setServerStatus("connected");
         return response;
       } catch (error) {
-        if (error instanceof Error && error.message.includes("waking up")) {
+        if (error instanceof Error && (error.message.includes("waking up") || error.message.includes("Heating up"))) {
           throw error;
         }
         const isTimeout = error instanceof DOMException &&
@@ -252,23 +254,42 @@ export function warmUpBackend(): Promise<void> {
 }
 
 export function hasSession(): boolean {
-  return Boolean(sessionStorage.getItem(ACCESS_TOKEN_KEY));
+  return Boolean(getSessionValue(ACCESS_TOKEN_KEY));
 }
 
 export function saveSession(accessToken: string, refreshToken: string): void {
-  sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-  sessionStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-  window.dispatchEvent(new Event("admin-session-changed"));
-}
-
-export function clearSession(): void {
+  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
   sessionStorage.removeItem(ACCESS_TOKEN_KEY);
   sessionStorage.removeItem(REFRESH_TOKEN_KEY);
   window.dispatchEvent(new Event("admin-session-changed"));
 }
 
+export function clearSession(): void {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+  sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+  window.dispatchEvent(new Event("admin-session-changed"));
+}
+
+function getSessionValue(key: string): string | null {
+  const storedValue = localStorage.getItem(key);
+  const legacyValue = sessionStorage.getItem(key);
+  if (storedValue) {
+    if (legacyValue) sessionStorage.removeItem(key);
+    return storedValue;
+  }
+
+  if (legacyValue) {
+    localStorage.setItem(key, legacyValue);
+    sessionStorage.removeItem(key);
+  }
+  return legacyValue;
+}
+
 async function performTokenRefresh(): Promise<RefreshOutcome> {
-  const refreshToken = sessionStorage.getItem(REFRESH_TOKEN_KEY);
+  const refreshToken = getSessionValue(REFRESH_TOKEN_KEY);
   if (!refreshToken) {
     return { kind: "invalid" };
   }
@@ -320,7 +341,7 @@ export async function apiRequest<T>(
   init: RequestInit = {},
   allowRefresh = true,
 ): Promise<T> {
-  const accessToken = sessionStorage.getItem(ACCESS_TOKEN_KEY);
+  const accessToken = getSessionValue(ACCESS_TOKEN_KEY);
   const headers = new Headers(init.headers);
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   const needsJsonContentType =

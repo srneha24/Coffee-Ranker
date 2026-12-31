@@ -79,6 +79,11 @@ export interface Cafe {
   updated_at: string;
 }
 
+export type CafeSummary = Pick<
+  Cafe,
+  'id' | 'name' | 'branches' | 'created_at' | 'updated_at'
+>;
+
 export interface CreateCafePayload {
   name: string;
   branch: string;
@@ -93,9 +98,36 @@ export interface CafeCoffeePrice {
   value: number;
 }
 
+export interface CafeCoffeeSummary {
+  id: number;
+  name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CafeWithCoffeeSummaries extends CafeSummary {
+  cafe_coffees: CafeCoffeeSummary[];
+}
+
+export interface CafeCoffeeMenuItem {
+  id: number;
+  name: string;
+  price: Record<string, number> | null;
+  description: string | null;
+  average_rating: number | null;
+  total_ratings: number | null;
+  is_saved: boolean | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CafeWithMenu extends CafeSummary {
+  cafe_coffees: CafeCoffeeMenuItem[];
+}
+
 export interface CafeCoffeeItem {
   id: number;
-  coffee: Coffee;
+  coffee: Pick<Coffee, 'id' | 'name' | 'created_at' | 'updated_at'>;
   name: string;
   price: Record<string, number> | null;
   description: string | null;
@@ -107,7 +139,7 @@ export interface CafeCoffeeItem {
 }
 
 export interface CafeCoffee extends CafeCoffeeItem {
-  cafe: Cafe;
+  cafe: CafeSummary;
 }
 
 export interface CafeWithCoffees extends Cafe {
@@ -145,15 +177,55 @@ export interface CoffeeRating extends UserCoffeeRating {
   cafe_coffee: CafeCoffee;
 }
 
-export interface UserCafeCoffeeRating {
+export interface CafeCoffeeRatingsList {
+  user_coffee_ratings: UserCoffeeRating[];
+}
+
+export interface CafeNameRef {
   id: number;
-  cafe: Cafe;
-  coffee: Coffee;
-  price: Record<string, number> | null;
-  description: string | null;
+  name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CoffeeNameRef {
+  id: number;
+  name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserCafeCoffeeRatingSummary {
+  id: number;
+  cafe: CafeNameRef;
+  coffee: CoffeeNameRef;
   average_rating: number | null;
   total_ratings: number | null;
-  user_coffee_ratings: UserCoffeeRating[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SavedCafeCoffeeSummary {
+  id: number;
+  name: string;
+  average_rating: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SavedCafeGroup {
+  id: number;
+  name: string;
+  cafe_coffees: SavedCafeCoffeeSummary[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IdResponse {
+  id: number;
+}
+
+export interface TimestampedIdResponse extends IdResponse {
   created_at: string;
   updated_at: string;
 }
@@ -179,21 +251,31 @@ export interface UpdateCoffeeRatingPayload {
   tags?: string[];
 }
 
-export interface CoffeeRankHistoryEntry {
-  rank: number;
-  created_at: string;
-}
-
 export interface CoffeeRankDetail {
   value: number;
+  highest_rank: number;
   created_at: string;
   updated_at: string;
-  history: CoffeeRankHistoryEntry[];
-  highest_rank: number;
 }
 
-export interface RankedCoffee extends Omit<Coffee, 'rank'> {
+export interface RankedCoffee {
+  id: number;
+  name: string;
+  average_rating: number | null;
   rank: CoffeeRankDetail;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HighestRankedCoffee {
+  id: number;
+  name: string;
+  description: string;
+  image_url: string | null;
+  average_rating: number | null;
+  rank: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export type ImageFor = 'coffee' | 'user_cafe_coffee';

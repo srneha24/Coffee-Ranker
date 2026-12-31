@@ -15,13 +15,13 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import type { UserCafeCoffeeRating } from '@/types/api';
+import type { UserCafeCoffeeRatingSummary } from '@/types/api';
 
 export default function RatedCafeCoffeesScreen() {
   const colors = useTheme();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [items, setItems] = useState<UserCafeCoffeeRating[]>([]);
+  const [items, setItems] = useState<UserCafeCoffeeRatingSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 

@@ -65,6 +65,11 @@ export function AdminApp() {
   const [users, setUsers] = useState<User[]>([]);
   const [cafes, setCafes] = useState<Cafe[]>([]);
   const [coffees, setCoffees] = useState<Coffee[]>([]);
+  const [backendSearchResults, setBackendSearchResults] = useState<{
+    query: string;
+    section: "cafes" | "coffees";
+    rows: Cafe[] | Coffee[];
+  } | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
@@ -144,15 +149,59 @@ export function AdminApp() {
     return () => systemTheme.removeEventListener("change", applyCurrentTheme);
   }, [themeMode]);
 
+  useEffect(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+    if (
+      (activeSection !== "cafes" && activeSection !== "coffees") ||
+      !normalizedSearch
+    ) {
+      return;
+    }
+
+    let isActive = true;
+    const searchPath =
+      activeSection === "cafes" ? "/cafes" : "/cafes/coffees";
+    const timeout = window.setTimeout(() => {
+      void apiRequest<Cafe[] | Coffee[]>(
+        `${searchPath}?search=${encodeURIComponent(normalizedSearch)}`,
+      )
+        .then((matchedRows) => {
+          if (isActive) {
+            setBackendSearchResults({
+              query: normalizedSearch,
+              section: activeSection,
+              rows: matchedRows,
+            });
+          }
+        })
+        .catch((error) => {
+          if (!isActive) return;
+          setNotice({ tone: "error", text: getErrorMessage(error) });
+        });
+    }, 300);
+
+    return () => {
+      isActive = false;
+      window.clearTimeout(timeout);
+    };
+  }, [activeSection, search]);
+
   const visibleRows = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
     if (!normalizedSearch) return [];
+    if (
+      (activeSection === "cafes" || activeSection === "coffees") &&
+      backendSearchResults?.section === activeSection &&
+      backendSearchResults.query === normalizedSearch
+    ) {
+      return backendSearchResults.rows;
+    }
     const source =
       activeSection === "users" ? users : activeSection === "cafes" ? cafes : coffees;
     return source.filter((entry) =>
       JSON.stringify(entry).toLowerCase().includes(normalizedSearch),
     );
-  }, [activeSection, cafes, coffees, search, users]);
+  }, [activeSection, backendSearchResults, cafes, coffees, search, users]);
 
   async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -351,7 +400,7 @@ export function AdminApp() {
             </label>
             {loginLoading && serverStatus === "waking" && (
               <p className="inline-notice waking">
-                Waking up the server… this can take a moment after inactivity.
+                Heating up the espresso machine...
               </p>
             )}
             {notice && <p className={`inline-notice ${notice.tone}`}>{notice.text}</p>}
@@ -550,7 +599,7 @@ export function AdminApp() {
                 {loading ? (
                   <div className="table-state">
                     {serverStatus === "waking"
-                      ? "Waking up server… this can take a moment after inactivity."
+                      ? "Heating up the espresso machine..."
                       : `Loading ${activeSection}…`}
                   </div>
                 ) : activeSection === "users" ? (
@@ -870,7 +919,7 @@ function CoffeesTable({
 }) {
   return (
     <>
-      <table>
+      <table className="coffees-table">
         <thead>
           <tr>
             <th>COFFEE ID</th>

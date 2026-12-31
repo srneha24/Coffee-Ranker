@@ -149,7 +149,19 @@ class CoffeeRatingResponse(_CoffeeRatingResponseBase):
 _UserCoffeeRatingResponseBase = pydantic_model_creator(
     UserCoffeeRating,
     name="UserCoffeeRatingResponseBase",
-    exclude=("user", "user_id", "cafe_coffee", "cafe_coffee_id"),
+    include=(
+        "id",
+        "branch",
+        "visit_date",
+        "rating",
+        "sleep_quality",
+        "coffee_additions",
+        "notes",
+        "tags",
+        "image_id",
+        "created_at",
+        "updated_at",
+    ),
 )
 
 
@@ -181,6 +193,50 @@ _UserCafeCoffeeRatingResponseBase = pydantic_model_creator(
 )
 
 
+class CafeNameRef(BaseModel):
+    id: int
+    name: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class CoffeeNameRef(BaseModel):
+    id: int
+    name: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class CafeCoffeeRatingsListResponse(BaseModel):
+    user_coffee_ratings: list[UserCoffeeRatingResponse]  # type: ignore
+
+
+class UserCafeCoffeeRatingSummaryResponse(BaseModel):
+    id: int
+    cafe: CafeNameRef
+    coffee: CoffeeNameRef
+    average_rating: float | None = Field(None, ge=0.0, le=5.0)
+    total_ratings: int | None = Field(None)
+    created_at: datetime
+    updated_at: datetime
+
+
+class SavedCafeCoffeeSummaryResponse(BaseModel):
+    id: int
+    name: str
+    average_rating: float | None = Field(None, ge=0.0, le=5.0)
+    created_at: datetime
+    updated_at: datetime
+
+
+class SavedCafeGroupResponse(BaseModel):
+    id: int
+    name: str
+    cafe_coffees: list[SavedCafeCoffeeSummaryResponse]
+    created_at: datetime
+    updated_at: datetime
+
+
 class UserCafeCoffeeRatingResponse(_UserCafeCoffeeRatingResponseBase):
     cafe: CafeResponse
     coffee: CoffeeResponse
@@ -205,5 +261,28 @@ class CoffeeRank(BaseModel):
     highest_rank: int = Field(..., ge=1)
 
 
-class UserCoffeeRankResponse(CoffeeResponse):
-    rank: CoffeeRank
+class CoffeeRankSummary(BaseModel):
+    value: int = Field(..., ge=1)
+    highest_rank: int = Field(..., ge=1)
+    created_at: datetime
+    updated_at: datetime
+
+
+class RankedCoffeeSummaryResponse(BaseModel):
+    id: int
+    name: str
+    average_rating: float | None = Field(None, ge=0.0, le=5.0)
+    rank: CoffeeRankSummary
+    created_at: datetime
+    updated_at: datetime
+
+
+class HighestRankedCoffeeResponse(BaseModel):
+    id: int
+    name: str
+    description: str
+    image_url: str | None = None
+    average_rating: float | None = Field(None, ge=0.0, le=5.0)
+    rank: int = Field(..., ge=1)
+    created_at: datetime
+    updated_at: datetime

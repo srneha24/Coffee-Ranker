@@ -15,13 +15,13 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { BottomTabInset, Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import type { CafeWithCoffees } from '@/types/api';
+import type { CafeWithCoffeeSummaries } from '@/types/api';
 
 export default function CafeListScreen() {
   const colors = useTheme();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [cafes, setCafes] = useState<CafeWithCoffees[]>([]);
+  const [cafes, setCafes] = useState<CafeWithCoffeeSummaries[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   createButton: {
     position: 'absolute',
     right: Spacing.three,
-    bottom: BottomTabInset + Spacing.three,
+    bottom: Spacing.three,
     width: 56,
     height: 56,
     borderRadius: Radii.pill,

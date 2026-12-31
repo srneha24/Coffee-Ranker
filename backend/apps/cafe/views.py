@@ -1,8 +1,9 @@
 from apps.admin.schemas import (
-    AdminCafeCoffeeItemResponse,
-    AdminCafeCoffeeResponse,
+    AdminCafeCoffeeDescriptionRef,
+    AdminCafeMenuCoffeeItemResponse,
     AdminCafeResponse,
-    AdminCafeWithCoffeesResponse,
+    AdminCafeWithCoffeeSummariesResponse,
+    AdminCafeWithMenuResponse,
     AdminCoffeeResponse,
 )
 from conf.responses import CustomJSONResponse
@@ -19,10 +20,12 @@ from utils.text import title_case
 from .schemas import (
     AddBranchToCafe,
     AddCoffeeToCafePayload,
-    CafeCoffeeItemResponse,
-    CafeCoffeeResponse,
+    CafeCoffeeDetailResponse,
+    CafeCoffeeMenuItemResponse,
     CafeResponse,
-    CafeWithCoffeesResponse,
+    CafeSummaryResponse,
+    CafeWithCoffeeSummariesResponse,
+    CafeWithMenuResponse,
     CoffeeResponse,
     CreateCafePayload,
     CreateCoffeePayload,
@@ -56,10 +59,7 @@ async def get_cafes_view(is_admin: bool, search: str | None, with_coffees: bool)
         ).distinct()
 
     if with_coffees:
-        prefetch_fields = ["cafe_coffees", "cafe_coffees__coffee"]
-        if is_admin:
-            prefetch_fields.append("cafe_coffees__coffee__created_by")
-        cafes = cafes.prefetch_related(*prefetch_fields)
+        cafes = cafes.prefetch_related("cafe_coffees")
 
     cafes = await cafes
 
@@ -69,11 +69,15 @@ async def get_cafes_view(is_admin: bool, search: str | None, with_coffees: bool)
             content=[
                 (
                     simplify_json(
-                        CafeWithCoffeesResponse.model_validate(cafe).model_dump()
+                        CafeWithCoffeeSummariesResponse.model_validate(
+                            cafe
+                        ).model_dump()
                     )
                     if not is_admin
                     else simplify_json(
-                        AdminCafeWithCoffeesResponse.model_validate(cafe).model_dump()
+                        AdminCafeWithCoffeeSummariesResponse.model_validate(
+                            cafe
+                        ).model_dump()
                     )
                 )
                 for cafe in cafes
@@ -126,7 +130,7 @@ async def add_branch_to_cafe_view(payload: AddBranchToCafe, cafe_id: int):
 
 
 async def add_coffee_to_cafe_view(
-    payload: AddCoffeeToCafePayload, cafe_id: int, is_admin: bool, user_id: int
+    payload: AddCoffeeToCafePayload, cafe_id: int
 ):
     if not await Cafe.filter(id=cafe_id).exists():
         raise HTTPException(status_code=404, detail="Cafe not found")
@@ -152,18 +156,14 @@ async def add_coffee_to_cafe_view(
         price=price,
         description=payload.description,
     )
-    await cafe_coffee.fetch_related(
-        "cafe", "cafe__created_by", "coffee", "coffee__created_by"
-    )
-    await attach_user_data_to_cafe_coffee(cafe_coffees=[cafe_coffee], user_id=user_id)
     return CustomJSONResponse(
         message="Coffee added to cafe successfully",
-        content=(
-            simplify_json(CafeCoffeeResponse.model_validate(cafe_coffee).model_dump())
-            if not is_admin
-            else simplify_json(
-                AdminCafeCoffeeResponse.model_validate(cafe_coffee).model_dump()
-            )
+        content=simplify_json(
+            {
+                "id": cafe_coffee.id,
+                "created_at": cafe_coffee.created_at,
+                "updated_at": cafe_coffee.updated_at,
+            }
         ),
         status_code=201,
     )
@@ -172,15 +172,13 @@ async def add_coffee_to_cafe_view(
 async def get_coffees_in_cafe_view(
     cafe_id: int, is_admin: bool, user_id: int, search: str | None
 ):
-    cafe = await Cafe.get_or_none(id=cafe_id).select_related("created_by")
+    cafe = await Cafe.get_or_none(id=cafe_id)
     if not cafe:
         raise HTTPException(status_code=404, detail="Cafe not found")
 
-    cafe_coffees = (
-        CafeCoffee.filter(cafe_id=cafe_id)
-        .select_related("coffee", "coffee__created_by")
-        .order_by("name", "coffee__name")
-    )
+    cafe_coffees = CafeCoffee.filter(cafe_id=cafe_id).order_by("name", "coffee__name")
+    if is_admin:
+        cafe_coffees = cafe_coffees.select_related("coffee")
     if search:
         cafe_coffees = cafe_coffees.filter(
             Q(name__icontains=search) | Q(coffee__name__icontains=search)
@@ -189,20 +187,34 @@ async def get_coffees_in_cafe_view(
     cafe_coffees = await cafe_coffees
     if not is_admin:
         await attach_user_data_to_cafe_coffee(
-            cafe_coffees=cafe_coffees, user_id=user_id
+            cafe_coffees=cafe_coffees,
+            user_id=user_id,
+            include_coffee_data=False,
         )
-        response_payload = CafeWithCoffeesResponse(
-            **CafeResponse.model_validate(cafe).model_dump(),
+        response_payload = CafeWithMenuResponse(
+            **CafeSummaryResponse.model_validate(cafe).model_dump(),
             cafe_coffees=[
-                CafeCoffeeItemResponse.model_validate(cafe_coffee)
+                CafeCoffeeMenuItemResponse.model_validate(cafe_coffee)
                 for cafe_coffee in cafe_coffees
             ],
         )
     else:
-        response_payload = AdminCafeWithCoffeesResponse(
-            **AdminCafeResponse.model_validate(cafe).model_dump(),
+        response_payload = AdminCafeWithMenuResponse(
+            **CafeSummaryResponse.model_validate(cafe).model_dump(),
             cafe_coffees=[
-                AdminCafeCoffeeItemResponse.model_validate(cafe_coffee)
+                AdminCafeMenuCoffeeItemResponse(
+                    id=cafe_coffee.id,
+                    name=cafe_coffee.name,
+                    price=cafe_coffee.price,
+                    description=cafe_coffee.description,
+                    created_at=cafe_coffee.created_at,
+                    updated_at=cafe_coffee.updated_at,
+                    coffee=AdminCafeCoffeeDescriptionRef(
+                        description=cafe_coffee.coffee.description,
+                        created_at=cafe_coffee.coffee.created_at,
+                        updated_at=cafe_coffee.coffee.updated_at,
+                    ),
+                )
                 for cafe_coffee in cafe_coffees
             ],
         )
@@ -220,12 +232,39 @@ async def get_coffee_in_cafe_view(cafe_id: int, cafe_coffee_id: int, user_id: in
     if not cafe_coffee:
         raise HTTPException(status_code=404, detail="Coffee not found in cafe")
 
-    await attach_user_data_to_cafe_coffee(cafe_coffees=[cafe_coffee], user_id=user_id)
+    await attach_user_data_to_cafe_coffee(
+        cafe_coffees=[cafe_coffee],
+        user_id=user_id,
+        include_coffee_data=False,
+    )
 
     return CustomJSONResponse(
         message="Coffee retrieved successfully for cafe",
         content=simplify_json(
-            CafeCoffeeResponse.model_validate(cafe_coffee).model_dump()
+            CafeCoffeeDetailResponse(
+                id=cafe_coffee.id,
+                name=cafe_coffee.name,
+                price=cafe_coffee.price,
+                description=cafe_coffee.description,
+                average_rating=getattr(cafe_coffee, "average_rating", None),
+                total_ratings=getattr(cafe_coffee, "total_ratings", None),
+                is_saved=getattr(cafe_coffee, "is_saved", None),
+                created_at=cafe_coffee.created_at,
+                updated_at=cafe_coffee.updated_at,
+                cafe={
+                    "id": cafe_coffee.cafe.id,
+                    "name": cafe_coffee.cafe.name,
+                    "branches": cafe_coffee.cafe.branches,
+                    "created_at": cafe_coffee.cafe.created_at,
+                    "updated_at": cafe_coffee.cafe.updated_at,
+                },
+                coffee={
+                    "id": cafe_coffee.coffee.id,
+                    "name": cafe_coffee.coffee.name,
+                    "created_at": cafe_coffee.coffee.created_at,
+                    "updated_at": cafe_coffee.coffee.updated_at,
+                },
+            ).model_dump()
         ),
     )
 
@@ -234,12 +273,8 @@ async def update_coffee_in_cafe_view(
     payload: UpdateCoffeeInCafePayload,
     cafe_id: int,
     cafe_coffee_id: int,
-    is_admin: bool,
-    user_id: int,
 ):
-    cafe_coffee = await CafeCoffee.get_or_none(
-        id=cafe_coffee_id, cafe_id=cafe_id
-    ).select_related("cafe", "cafe__created_by", "coffee", "coffee__created_by")
+    cafe_coffee = await CafeCoffee.get_or_none(id=cafe_coffee_id, cafe_id=cafe_id)
     if not cafe_coffee:
         raise HTTPException(status_code=404, detail="Coffee not found in cafe")
 
@@ -256,23 +291,21 @@ async def update_coffee_in_cafe_view(
     cafe_coffee.update_from_dict(updates)
     await cafe_coffee.save()
 
-    await attach_user_data_to_cafe_coffee(cafe_coffees=[cafe_coffee], user_id=user_id)
-
     return CustomJSONResponse(
         message="Coffee updated to cafe successfully",
-        content=(
-            simplify_json(CafeCoffeeResponse.model_validate(cafe_coffee).model_dump())
-            if not is_admin
-            else simplify_json(
-                AdminCafeCoffeeResponse.model_validate(cafe_coffee).model_dump()
-            )
+        content=simplify_json(
+            {
+                "id": cafe_coffee.id,
+                "created_at": cafe_coffee.created_at,
+                "updated_at": cafe_coffee.updated_at,
+            }
         ),
         status_code=200,
     )
 
 
 async def create_coffee_view(
-    payload: CreateCoffeePayload, created_by: int, is_admin: bool
+    payload: CreateCoffeePayload, created_by: int
 ):
     coffee = await Coffee.create(
         name=payload.name,
@@ -281,13 +314,14 @@ async def create_coffee_view(
         image_id=payload.image_id,
         created_by_id=created_by,
     )
-    await coffee.fetch_related("created_by")
     return CustomJSONResponse(
         message="Coffee created successfully",
-        content=(
-            simplify_json(CoffeeResponse.model_validate(coffee).model_dump())
-            if not is_admin
-            else simplify_json(AdminCoffeeResponse.model_validate(coffee).model_dump())
+        content=simplify_json(
+            {
+                "id": coffee.id,
+                "created_at": coffee.created_at,
+                "updated_at": coffee.updated_at,
+            }
         ),
         status_code=201,
     )

@@ -23,7 +23,7 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { BottomTabInset, Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import type { CafeCoffeeItem, CafeWithCoffees } from '@/types/api';
+import type { CafeCoffeeMenuItem, CafeWithMenu } from '@/types/api';
 
 function formatPrices(price: Record<string, number> | null): string {
   if (!price) {
@@ -43,7 +43,7 @@ export default function CafeDetailScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const coffeeCardWidth = (windowWidth - Spacing.three * 2 - Spacing.two) / 2;
 
-  const [cafe, setCafe] = useState<CafeWithCoffees | null>(null);
+  const [cafe, setCafe] = useState<CafeWithMenu | null>(null);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -111,7 +111,7 @@ export default function CafeDetailScreen() {
   };
 
   const toggleCafeCoffeeSaved = async (
-    item: CafeCoffeeItem,
+    item: CafeCoffeeMenuItem,
     event: { stopPropagation: () => void }
   ) => {
     event.stopPropagation();
@@ -159,7 +159,7 @@ export default function CafeDetailScreen() {
     );
   }
 
-  const renderCafeCoffee = ({ item }: { item: CafeCoffeeItem }) => (
+  const renderCafeCoffee = ({ item }: { item: CafeCoffeeMenuItem }) => (
     <Pressable
       onPress={() =>
         router.push(`/(app)/cafe/${cafe.id}/coffee/${item.id}`)
@@ -178,22 +178,6 @@ export default function CafeDetailScreen() {
           <Text style={[styles.coffeeName, { color: colors.text }]}>
             {item.name}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              item.is_saved ? 'Unsave cafe coffee' : 'Save cafe coffee'
-            }
-            disabled={savingCafeCoffeeIds.includes(item.id)}
-            hitSlop={8}
-            onPress={(event) => toggleCafeCoffeeSaved(item, event)}>
-            <Ionicons
-              name={item.is_saved ? 'bookmark' : 'bookmark-outline'}
-              size={20}
-              color={
-                item.is_saved ? colors.accent : colors.textSecondary
-              }
-            />
-          </Pressable>
         </View>
         <Text style={[styles.priceText, { color: colors.textSecondary }]}>
           {formatPrices(item.price)}
@@ -207,6 +191,21 @@ export default function CafeDetailScreen() {
           ) : null}
         </View>
       </View>
+      <Pressable
+        style={styles.bookmarkButton}
+        accessibilityRole="button"
+        accessibilityLabel={
+          item.is_saved ? 'Unsave cafe coffee' : 'Save cafe coffee'
+        }
+        disabled={savingCafeCoffeeIds.includes(item.id)}
+        hitSlop={8}
+        onPress={(event) => toggleCafeCoffeeSaved(item, event)}>
+        <Ionicons
+          name={item.is_saved ? 'bookmark' : 'bookmark-outline'}
+          size={20}
+          color={item.is_saved ? colors.accent : colors.textSecondary}
+        />
+      </Pressable>
     </Pressable>
   );
 
@@ -419,7 +418,7 @@ const styles = StyleSheet.create({
   addOptions: {
     position: 'absolute',
     right: Spacing.three + 56 + Spacing.two,
-    bottom: BottomTabInset + Spacing.three,
+    bottom: Spacing.three,
     gap: Spacing.two,
     alignItems: 'flex-end',
   },
@@ -436,7 +435,7 @@ const styles = StyleSheet.create({
   addButton: {
     position: 'absolute',
     right: Spacing.three,
-    bottom: BottomTabInset + Spacing.three,
+    bottom: Spacing.three,
     width: 56,
     height: 56,
     borderRadius: Radii.pill,
@@ -445,6 +444,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   coffeeRow: {
+    position: 'relative',
     flexDirection: 'column',
     alignItems: 'stretch',
     borderWidth: 1,
@@ -462,8 +462,18 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   coffeeName: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 32,
     fontSize: 16,
     fontWeight: '700',
+  },
+  bookmarkButton: {
+    position: 'absolute',
+    top: Spacing.three,
+    right: Spacing.three,
+    zIndex: 1,
+    padding: 4,
   },
   priceText: {
     fontSize: 13,

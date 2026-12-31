@@ -1,3 +1,4 @@
+from datetime import datetime
 from enum import Enum
 
 from models import Cafe, CafeCoffee, Coffee
@@ -47,6 +48,26 @@ class CafeResponse(_CafeResponseBase):
         if value:
             value = sorted(value)
         return value
+
+
+_CafeSummaryResponseBase = pydantic_model_creator(
+    Cafe,
+    name="CafeSummaryResponseBase",
+    include=("id", "name", "branches", "created_at", "updated_at"),
+)
+
+
+class CafeSummaryResponse(_CafeSummaryResponseBase):
+    @field_validator("branches", mode="after")
+    def sort_branches(cls, value):
+        return sorted(value) if value else value
+
+
+class CoffeeNameResponse(BaseModel):
+    id: int
+    name: str
+    created_at: datetime
+    updated_at: datetime
 
 
 class CreateCoffeePayload(BaseModel):
@@ -121,6 +142,41 @@ class UpdateCoffeeInCafePayload(BaseModel):
         return value
 
 
+CafeCoffeeSummaryResponse = pydantic_model_creator(
+    CafeCoffee,
+    name="CafeCoffeeSummaryResponse",
+    include=("id", "name", "created_at", "updated_at"),
+)
+
+
+class CafeWithCoffeeSummariesResponse(CafeSummaryResponse):
+    cafe_coffees: list[CafeCoffeeSummaryResponse] # type: ignore
+
+
+_CafeCoffeeMenuItemResponseBase = pydantic_model_creator(
+    CafeCoffee,
+    name="CafeCoffeeMenuItemResponseBase",
+    include=(
+        "id",
+        "name",
+        "price",
+        "description",
+        "created_at",
+        "updated_at",
+    ),
+)
+
+
+class CafeCoffeeMenuItemResponse(_CafeCoffeeMenuItemResponseBase):
+    average_rating: float | None = Field(None, ge=0.0, le=5.0)
+    total_ratings: int | None = Field(None)
+    is_saved: bool | None = Field(None)
+
+
+class CafeWithMenuResponse(CafeSummaryResponse):
+    cafe_coffees: list[CafeCoffeeMenuItemResponse]
+
+
 _CafeCoffeeItemResponseBase = pydantic_model_creator(
     CafeCoffee,
     name="CafeCoffeeItemResponseBase",
@@ -145,6 +201,20 @@ class CafeCoffeeItemResponse(_CafeCoffeeItemResponseBase):
 
 class CafeCoffeeResponse(CafeCoffeeItemResponse):
     cafe: CafeResponse
+
+
+class CafeCoffeeDetailResponse(BaseModel):
+    id: int
+    name: str
+    price: dict[str, float] | None
+    description: str | None
+    average_rating: float | None = Field(None, ge=0.0, le=5.0)
+    total_ratings: int | None = Field(None)
+    is_saved: bool | None = Field(None)
+    created_at: datetime
+    updated_at: datetime
+    cafe: CafeSummaryResponse
+    coffee: CoffeeNameResponse
 
 
 class CafeWithCoffeesResponse(CafeResponse):

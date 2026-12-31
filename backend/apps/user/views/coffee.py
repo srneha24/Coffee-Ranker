@@ -1,12 +1,7 @@
 from collections import defaultdict
 from datetime import UTC, datetime
 
-from apps.cafe.schemas import (
-    CafeCoffeeItemResponse,
-    CafeResponse,
-    CafeWithCoffeesResponse,
-    CoffeeResponse,
-)
+from apps.cafe.schemas import CoffeeResponse
 from conf.responses import CustomJSONResponse
 from fastapi import BackgroundTasks, HTTPException, Response
 from models import (
@@ -23,31 +18,34 @@ from tortoise.functions import Avg, Count
 from tortoise.query_utils import Prefetch
 from tortoise.transactions import in_transaction
 from utils.attach_data import (
-    attach_coffee_data_to_cafe_coffee,
     attach_user_data_to_cafe_coffee,
     attach_user_data_to_coffees,
-    attach_user_data_to_ratings,
 )
+from utils.file_handler import get_file_url
 from utils.json_actions import simplify_json
 
 from ..rankers import rank_entry, rerank_coffees
 from ..schemas import (
     AddCoffeeRating,
-    CoffeeRank,
-    CoffeeRatingResponse,
+    CafeCoffeeRatingsListResponse,
+    CafeNameRef,
+    CoffeeNameRef,
+    CoffeeRankSummary,
+    HighestRankedCoffeeResponse,
+    RankedCoffeeSummaryResponse,
+    SavedCafeCoffeeSummaryResponse,
+    SavedCafeGroupResponse,
     UpdateCoffeeRating,
     UpsertRankPayload,
-    UserCafeCoffeeRatingResponse,
-    UserCoffeeRankResponse,
+    UserCafeCoffeeRatingSummaryResponse,
+    UserCoffeeRatingResponse,
 )
 
 
 async def add_coffee_rating_view(
     payload: AddCoffeeRating, cafe_coffee_id: int, user_id: int
 ):
-    cafe_coffee = await CafeCoffee.get_or_none(id=cafe_coffee_id).select_related(
-        "cafe", "coffee"
-    )
+    cafe_coffee = await CafeCoffee.get_or_none(id=cafe_coffee_id).select_related("cafe")
     if not cafe_coffee:
         raise HTTPException(status_code=404, detail="Cafe coffee not found")
 
@@ -59,54 +57,36 @@ async def add_coffee_rating_view(
         user_id=user_id,
         cafe_coffee=cafe_coffee,
     )
-    coffee_rating.cafe_coffee = cafe_coffee
-    await attach_user_data_to_ratings(ratings=[coffee_rating], user_id=user_id)
     return CustomJSONResponse(
         message="Coffee rating added successfully",
-        content=simplify_json(
-            CoffeeRatingResponse.model_validate(coffee_rating).model_dump()
-        ),
+        content={"id": coffee_rating.id},
         status_code=201,
     )
 
 
 async def get_coffee_ratings_view(cafe_coffee_id: int, user_id: int):
-    cafe_coffee = (
-        await CafeCoffee.get_or_none(id=cafe_coffee_id)
-        .select_related("cafe", "coffee")
-        .prefetch_related(
-            Prefetch(
-                "user_coffee_ratings", queryset=UserCoffeeRating.filter(user_id=user_id)
-            )
-        )
-    )
+    if not await CafeCoffee.filter(id=cafe_coffee_id).exists():
+        raise HTTPException(status_code=404, detail="Cafe coffee not found")
 
-    ratings = [rating.rating for rating in cafe_coffee.user_coffee_ratings]
-    total_ratings = len(cafe_coffee.user_coffee_ratings)
-    cafe_coffee.average_rating = (
-        (sum(ratings) / total_ratings) if total_ratings != 0 else None
+    ratings = await UserCoffeeRating.filter(
+        cafe_coffee_id=cafe_coffee_id, user_id=user_id
     )
-    cafe_coffee.total_ratings = total_ratings
-    await attach_coffee_data_to_cafe_coffee(cafe_coffees=[cafe_coffee], user_id=user_id)
+    response_payload = CafeCoffeeRatingsListResponse(
+        user_coffee_ratings=[
+            UserCoffeeRatingResponse.model_validate(rating) for rating in ratings
+        ]
+    )
 
     return CustomJSONResponse(
         message="Cafe coffee ratings retrieved successfully",
-        content=simplify_json(
-            UserCafeCoffeeRatingResponse.model_validate(cafe_coffee).model_dump()
-        ),
+        content=simplify_json(response_payload.model_dump()),
     )
 
 
 async def get_all_coffee_ratings_view(user_id: int, search: str | None):
     cafe_coffees = (
         CafeCoffee.filter(user_coffee_ratings__user_id=user_id)
-        .prefetch_related(
-            "cafe",
-            "coffee",
-            Prefetch(
-                "user_coffee_ratings", queryset=UserCoffeeRating.filter(user_id=user_id)
-            ),
-        )
+        .select_related("cafe", "coffee")
         .annotate(
             average_rating=Avg(
                 "user_coffee_ratings__rating",
@@ -124,12 +104,29 @@ async def get_all_coffee_ratings_view(user_id: int, search: str | None):
             Q(cafe__name__icontains=search) | Q(coffee__name__icontains=search)
         )
     cafe_coffees = await cafe_coffees
-    await attach_coffee_data_to_cafe_coffee(cafe_coffees=cafe_coffees, user_id=user_id)
     return CustomJSONResponse(
         message="Cafe coffee ratings retrieved successfully",
         content=[
             simplify_json(
-                UserCafeCoffeeRatingResponse.model_validate(cafe_coffee).model_dump()
+                UserCafeCoffeeRatingSummaryResponse(
+                    id=cafe_coffee.id,
+                    cafe=CafeNameRef(
+                        id=cafe_coffee.cafe.id,
+                        name=cafe_coffee.cafe.name,
+                        created_at=cafe_coffee.cafe.created_at,
+                        updated_at=cafe_coffee.cafe.updated_at,
+                    ),
+                    coffee=CoffeeNameRef(
+                        id=cafe_coffee.coffee.id,
+                        name=cafe_coffee.coffee.name,
+                        created_at=cafe_coffee.coffee.created_at,
+                        updated_at=cafe_coffee.coffee.updated_at,
+                    ),
+                    average_rating=cafe_coffee.average_rating,
+                    total_ratings=cafe_coffee.total_ratings,
+                    created_at=cafe_coffee.created_at,
+                    updated_at=cafe_coffee.updated_at,
+                ).model_dump()
             )
             for cafe_coffee in cafe_coffees
         ],
@@ -141,7 +138,7 @@ async def update_coffee_rating_view(
 ):
     coffee_rating = await UserCoffeeRating.get_or_none(
         id=rating_id, user_id=user_id
-    ).select_related("cafe_coffee", "cafe_coffee__cafe", "cafe_coffee__coffee")
+    ).select_related("cafe_coffee", "cafe_coffee__cafe")
     if not coffee_rating:
         raise HTTPException(status_code=404, detail="Rating not found")
 
@@ -153,12 +150,9 @@ async def update_coffee_rating_view(
     )
     await coffee_rating.save()
 
-    await attach_user_data_to_ratings(ratings=[coffee_rating], user_id=user_id)
     return CustomJSONResponse(
         message="Coffee rating updated successfully",
-        content=simplify_json(
-            CoffeeRatingResponse.model_validate(coffee_rating).model_dump()
-        ),
+        content={"id": coffee_rating.id},
         status_code=200,
     )
 
@@ -185,38 +179,35 @@ async def get_highest_rated_cafe_coffee_view(user_id: int):
     if coffee_ratings:
         highest_rated = await (
             CafeCoffee.filter(id=coffee_ratings[0]["cafe_coffee_id"])
-            .prefetch_related(
-                "cafe",
-                "coffee",
-                Prefetch(
-                    "user_coffee_ratings",
-                    queryset=UserCoffeeRating.filter(user_id=user_id),
-                ),
-            )
-            .annotate(
-                average_rating=Avg(
-                    "user_coffee_ratings__rating",
-                    _filter=Q(user_coffee_ratings__user_id=user_id),
-                ),
-                total_ratings=Count(
-                    "user_coffee_ratings__id",
-                    _filter=Q(user_coffee_ratings__user_id=user_id),
-                ),
-            )
+            .select_related("cafe", "coffee")
             .get()
         )
 
     if not highest_rated:
         raise HTTPException(status_code=404, detail="No coffee ratings found")
 
-    await attach_coffee_data_to_cafe_coffee(
-        cafe_coffees=[highest_rated], user_id=user_id
-    )
-
     return CustomJSONResponse(
         message="Cafe coffee ratings retrieved successfully",
         content=simplify_json(
-            UserCafeCoffeeRatingResponse.model_validate(highest_rated).model_dump()
+            UserCafeCoffeeRatingSummaryResponse(
+                id=highest_rated.id,
+                cafe=CafeNameRef(
+                    id=highest_rated.cafe.id,
+                    name=highest_rated.cafe.name,
+                    created_at=highest_rated.cafe.created_at,
+                    updated_at=highest_rated.cafe.updated_at,
+                ),
+                coffee=CoffeeNameRef(
+                    id=highest_rated.coffee.id,
+                    name=highest_rated.coffee.name,
+                    created_at=highest_rated.coffee.created_at,
+                    updated_at=highest_rated.coffee.updated_at,
+                ),
+                average_rating=coffee_ratings[0]["avg_rating"],
+                total_ratings=coffee_ratings[0]["total"],
+                created_at=highest_rated.created_at,
+                updated_at=highest_rated.updated_at,
+            ).model_dump()
         ),
     )
 
@@ -246,7 +237,7 @@ async def unsave_cafe_coffee_view(cafe_coffee_id: int, user_id: int):
 async def get_saved_cafe_coffees_view(user_id: int, search: str | None):
     cafe_coffees = (
         CafeCoffee.filter(user_saved_cafe_coffees__user_id=user_id)
-        .select_related("cafe", "coffee")
+        .select_related("cafe")
         .order_by("cafe__name", "name", "coffee__name")
     )
 
@@ -259,7 +250,12 @@ async def get_saved_cafe_coffees_view(user_id: int, search: str | None):
 
     cafe_coffees = await cafe_coffees
 
-    await attach_user_data_to_cafe_coffee(cafe_coffees=cafe_coffees, user_id=user_id)
+    await attach_user_data_to_cafe_coffee(
+        cafe_coffees=cafe_coffees,
+        user_id=user_id,
+        include_coffee_data=False,
+        include_saved_cafe_coffee=False,
+    )
 
     cafes_by_id = {}
     for cafe_coffee in cafe_coffees:
@@ -271,12 +267,21 @@ async def get_saved_cafe_coffees_view(user_id: int, search: str | None):
         message="Cafe coffees retrieved successfully",
         content=[
             simplify_json(
-                CafeWithCoffeesResponse(
-                    **CafeResponse.model_validate(cafe).model_dump(),
+                SavedCafeGroupResponse(
+                    id=cafe.id,
+                    name=cafe.name,
                     cafe_coffees=[
-                        CafeCoffeeItemResponse.model_validate(cafe_coffee)
+                        SavedCafeCoffeeSummaryResponse(
+                            id=cafe_coffee.id,
+                            name=cafe_coffee.name,
+                            average_rating=getattr(cafe_coffee, "average_rating", None),
+                            created_at=cafe_coffee.created_at,
+                            updated_at=cafe_coffee.updated_at,
+                        )
                         for cafe_coffee in items
                     ],
+                    created_at=cafe.created_at,
+                    updated_at=cafe.updated_at,
                 ).model_dump()
             )
             for cafe, items in cafes_by_id.values()
@@ -407,23 +412,31 @@ async def get_coffees_ranked_view(user_id: int):
     ranks = await (
         UserCoffeeRank.filter(user_id=user_id).select_related("coffee").order_by("rank")
     )
-    await attach_user_data_to_coffees([r.coffee for r in ranks], user_id)
+    await attach_user_data_to_coffees(
+        [r.coffee for r in ranks], user_id, include_saved=False
+    )
 
     content = []
     for rank in ranks:
-        rank.coffee.rank = CoffeeRank(
-            value=rank.rank,
-            created_at=rank.created_at,
-            updated_at=rank.updated_at,
-            history=rank.history,
-            highest_rank=min(
-                [history["rank"] for history in rank.history], default=rank.rank
-            ),
-        )
         content.append(
             simplify_json(
-                UserCoffeeRankResponse.model_validate(rank.coffee).model_dump()
-            )
+                RankedCoffeeSummaryResponse(
+                    id=rank.coffee.id,
+                    name=rank.coffee.name,
+                    average_rating=getattr(rank.coffee, "average_rating", None),
+                    rank=CoffeeRankSummary(
+                        value=rank.rank,
+                        created_at=rank.created_at,
+                        updated_at=rank.updated_at,
+                        highest_rank=min(
+                            [history["rank"] for history in rank.history],
+                            default=rank.rank,
+                        ),
+                    ),
+                    created_at=rank.coffee.created_at,
+                    updated_at=rank.coffee.updated_at,
+                ).model_dump()
+            ),
         )
 
     return CustomJSONResponse(
@@ -443,12 +456,26 @@ async def get_highest_ranked_coffee_view(user_id: int):
         raise HTTPException(status_code=404, detail="No ranked coffee found")
 
     highest_ranked = top_rank.coffee
-    await attach_user_data_to_coffees(coffees=[highest_ranked], user_id=user_id)
-    highest_ranked.rank = top_rank.rank
+    await attach_user_data_to_coffees(
+        coffees=[highest_ranked], user_id=user_id, include_saved=False
+    )
     return CustomJSONResponse(
         message="Top ranked coffee retrieved successfully",
         content=simplify_json(
-            CoffeeResponse.model_validate(highest_ranked).model_dump()
+            HighestRankedCoffeeResponse(
+                id=highest_ranked.id,
+                name=highest_ranked.name,
+                description=highest_ranked.description,
+                image_url=(
+                    get_file_url(key=highest_ranked.image_id)
+                    if highest_ranked.image_id
+                    else None
+                ),
+                average_rating=getattr(highest_ranked, "average_rating", None),
+                rank=top_rank.rank,
+                created_at=highest_ranked.created_at,
+                updated_at=highest_ranked.updated_at,
+            ).model_dump()
         ),
     )
 

@@ -1,13 +1,16 @@
 import { apiRequest } from '@/api/client';
 import type {
   AddCoffeeRatingPayload,
+  CafeCoffeeRatingsList,
   Coffee,
-  CoffeeRating,
+  HighestRankedCoffee,
+  IdResponse,
   RankedCoffee,
+  SavedCafeGroup,
   UpdateCoffeeRatingPayload,
   UpdatePasswordPayload,
   UpdateUserPayload,
-  UserCafeCoffeeRating,
+  UserCafeCoffeeRatingSummary,
   UserProfile,
 } from '@/types/api';
 
@@ -31,25 +34,27 @@ export function updatePassword(
   });
 }
 
-export function getHighestRankedCoffee(): Promise<Coffee> {
-  return apiRequest<Coffee>('/users/coffees/ranks/highest');
+export function getHighestRankedCoffee(): Promise<HighestRankedCoffee> {
+  return apiRequest<HighestRankedCoffee>('/users/coffees/ranks/highest');
 }
 
-export function getHighestRatedCafeCoffee(): Promise<UserCafeCoffeeRating> {
-  return apiRequest<UserCafeCoffeeRating>('/users/ratings/highest');
+export function getHighestRatedCafeCoffee(): Promise<UserCafeCoffeeRatingSummary> {
+  return apiRequest<UserCafeCoffeeRatingSummary>('/users/ratings/highest');
 }
 
-export function getAllRatings(search?: string): Promise<UserCafeCoffeeRating[]> {
+export function getAllRatings(
+  search?: string
+): Promise<UserCafeCoffeeRatingSummary[]> {
   const query = search?.trim()
     ? `?search=${encodeURIComponent(search.trim())}`
     : '';
-  return apiRequest<UserCafeCoffeeRating[]>(`/users/ratings${query}`);
+  return apiRequest<UserCafeCoffeeRatingSummary[]>(`/users/ratings${query}`);
 }
 
 export function getCafeCoffeeRatings(
   cafeCoffeeId: number
-): Promise<UserCafeCoffeeRating> {
-  return apiRequest<UserCafeCoffeeRating>(
+): Promise<CafeCoffeeRatingsList> {
+  return apiRequest<CafeCoffeeRatingsList>(
     `/users/cafe-coffees/${cafeCoffeeId}/ratings`
   );
 }
@@ -57,8 +62,8 @@ export function getCafeCoffeeRatings(
 export function addCoffeeRating(
   cafeCoffeeId: number,
   payload: AddCoffeeRatingPayload
-): Promise<CoffeeRating> {
-  return apiRequest<CoffeeRating>(
+): Promise<IdResponse> {
+  return apiRequest<IdResponse>(
     `/users/cafe-coffees/${cafeCoffeeId}/ratings`,
     {
       method: 'POST',
@@ -70,8 +75,8 @@ export function addCoffeeRating(
 export function updateCoffeeRating(
   ratingId: number,
   payload: UpdateCoffeeRatingPayload
-): Promise<CoffeeRating> {
-  return apiRequest<CoffeeRating>(`/users/ratings/${ratingId}`, {
+): Promise<IdResponse> {
+  return apiRequest<IdResponse>(`/users/ratings/${ratingId}`, {
     method: 'PATCH',
     body: payload,
   });
@@ -95,13 +100,11 @@ export function unsaveCafeCoffee(cafeCoffeeId: number): Promise<void> {
   });
 }
 
-export function getSavedCafeCoffees(search = '') {
+export function getSavedCafeCoffees(search = ''): Promise<SavedCafeGroup[]> {
   const query = search.trim()
     ? `?search=${encodeURIComponent(search.trim())}`
     : '';
-  return apiRequest<import('@/types/api').CafeWithCoffees[]>(
-    `/users/cafe-coffees/saves${query}`
-  );
+  return apiRequest<SavedCafeGroup[]>(`/users/cafe-coffees/saves${query}`);
 }
 
 export function saveCoffee(coffeeId: number): Promise<void> {

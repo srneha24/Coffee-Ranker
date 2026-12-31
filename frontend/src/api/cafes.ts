@@ -6,11 +6,13 @@ import type {
   AddCoffeeToCafePayload,
   Cafe,
   CafeCoffee,
-  CafeWithCoffees,
+  CafeWithCoffeeSummaries,
+  CafeWithMenu,
   Coffee,
   CreateCafePayload,
   CreateCoffeePayload,
   ImageFor,
+  TimestampedIdResponse,
   UpdateCoffeeInCafePayload,
   UploadImageResponse,
 } from '@/types/api';
@@ -19,11 +21,11 @@ export function getCafes(search?: string): Promise<Cafe[]>;
 export function getCafes(
   search: string | undefined,
   withCoffees: true
-): Promise<CafeWithCoffees[]>;
+): Promise<CafeWithCoffeeSummaries[]>;
 export function getCafes(
   search?: string,
   withCoffees = false
-): Promise<Cafe[] | CafeWithCoffees[]> {
+): Promise<Cafe[] | CafeWithCoffeeSummaries[]> {
   const queryParts: string[] = [];
   const trimmedSearch = search?.trim();
   if (trimmedSearch) {
@@ -33,7 +35,7 @@ export function getCafes(
     queryParts.push('with_coffees=true');
   }
   const query = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
-  return apiRequest<Cafe[] | CafeWithCoffees[]>(`/cafes${query}`);
+  return apiRequest<Cafe[] | CafeWithCoffeeSummaries[]>(`/cafes${query}`);
 }
 
 export function getCafe(cafeId: number): Promise<Cafe> {
@@ -60,11 +62,11 @@ export function addBranchToCafe(
 export function getCoffeesInCafe(
   cafeId: number,
   search?: string
-): Promise<CafeWithCoffees> {
+): Promise<CafeWithMenu> {
   const query = search?.trim()
     ? `?search=${encodeURIComponent(search.trim())}`
     : '';
-  return apiRequest<CafeWithCoffees>(`/cafes/${cafeId}/coffees${query}`);
+  return apiRequest<CafeWithMenu>(`/cafes/${cafeId}/coffees${query}`);
 }
 
 export function getCoffeeInCafe(
@@ -77,8 +79,8 @@ export function getCoffeeInCafe(
 export function addCoffeeToCafe(
   cafeId: number,
   payload: AddCoffeeToCafePayload
-): Promise<CafeCoffee> {
-  return apiRequest<CafeCoffee>(`/cafes/${cafeId}/coffees`, {
+): Promise<TimestampedIdResponse> {
+  return apiRequest<TimestampedIdResponse>(`/cafes/${cafeId}/coffees`, {
     method: 'POST',
     body: payload,
   });
@@ -88,11 +90,14 @@ export function updateCoffeeInCafe(
   cafeId: number,
   cafeCoffeeId: number,
   payload: UpdateCoffeeInCafePayload
-): Promise<CafeCoffee> {
-  return apiRequest<CafeCoffee>(`/cafes/${cafeId}/coffees/${cafeCoffeeId}`, {
-    method: 'PATCH',
-    body: payload,
-  });
+): Promise<TimestampedIdResponse> {
+  return apiRequest<TimestampedIdResponse>(
+    `/cafes/${cafeId}/coffees/${cafeCoffeeId}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    }
+  );
 }
 
 export function getCoffees(search?: string): Promise<Coffee[]> {
@@ -106,8 +111,10 @@ export function getCoffee(coffeeId: number): Promise<Coffee> {
   return apiRequest<Coffee>(`/cafes/coffees/${coffeeId}`);
 }
 
-export function createCoffee(payload: CreateCoffeePayload): Promise<Coffee> {
-  return apiRequest<Coffee>('/cafes/coffees', {
+export function createCoffee(
+  payload: CreateCoffeePayload
+): Promise<TimestampedIdResponse> {
+  return apiRequest<TimestampedIdResponse>('/cafes/coffees', {
     method: 'POST',
     body: payload,
   });

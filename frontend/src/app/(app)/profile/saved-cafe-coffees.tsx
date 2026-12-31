@@ -15,13 +15,13 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import type { CafeWithCoffees } from '@/types/api';
+import type { SavedCafeGroup } from '@/types/api';
 
 export default function SavedCafeCoffeesScreen() {
   const colors = useTheme();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [cafes, setCafes] = useState<CafeWithCoffees[]>([]);
+  const [cafes, setCafes] = useState<SavedCafeGroup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 

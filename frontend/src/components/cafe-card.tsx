@@ -4,18 +4,21 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import type { CafeCoffeeItem, CafeWithCoffees } from '@/types/api';
+import type {
+  CafeCoffeeSummary,
+  CafeWithCoffeeSummaries,
+} from '@/types/api';
 
 const MAX_VISIBLE_BRANCHES = 2;
 const MAX_VISIBLE_COFFEES = 3;
 
 interface CafeCardProps {
-  cafe: CafeWithCoffees;
+  cafe: CafeWithCoffeeSummaries;
   onPress: () => void;
 }
 
 interface CafeMenuPreview {
-  featuredCoffees: CafeCoffeeItem[];
+  featuredCoffees: CafeCoffeeSummary[];
   totalCoffeeCount: number;
 }
 

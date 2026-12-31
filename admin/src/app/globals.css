@@ -751,6 +751,10 @@ table {
   border-collapse: collapse;
   text-align: left;
 }
+.coffees-table th:nth-child(3),
+.coffees-table td:nth-child(3) {
+  width: 140px;
+}
 th {
   height: 42px;
   padding: 0 17px;
