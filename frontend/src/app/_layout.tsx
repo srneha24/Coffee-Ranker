@@ -6,6 +6,7 @@ import {
   router,
   useSegments,
 } from 'expo-router';
+import { QueryClientProvider } from '@tanstack/react-query';
 import * as SplashScreen from 'expo-splash-screen';
 import React, { useEffect } from 'react';
 import { warmUpBackend } from '@/api/client';
@@ -13,6 +14,7 @@ import { LoadingState } from '@/components/ui/state-views';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { ThemePreferenceProvider } from '@/context/theme-preference-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { queryClient } from '@/lib/query-client';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -66,11 +68,13 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <ThemePreferenceProvider>
-      <AuthProvider>
-        <AppTheme />
-      </AuthProvider>
-    </ThemePreferenceProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemePreferenceProvider>
+        <AuthProvider>
+          <AppTheme />
+        </AuthProvider>
+      </ThemePreferenceProvider>
+    </QueryClientProvider>
   );
 }
 

@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +19,7 @@ import { BrandInput } from '@/components/ui/brand-input';
 import { LoadingState } from '@/components/ui/state-views';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { queryClient, queryKeys } from '@/lib/query-client';
 import type { CafeCoffeePrice, Coffee } from '@/types/api';
 
 interface PriceDraft {
@@ -96,6 +99,7 @@ export default function AddCoffeeToCafeScreen() {
         description: description.trim() || undefined,
         price: parsedPrices.length > 0 ? parsedPrices : undefined,
       });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.cafesRoot });
       router.replace(`/(app)/cafe/${cafeId}/coffee/${created.id}`);
     } catch (error) {
       const message =
@@ -113,10 +117,14 @@ export default function AddCoffeeToCafeScreen() {
   }
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.flex}>
+      <ScrollView
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets>
       <View style={styles.section}>
         <Text style={[styles.label, { color: colors.text }]}>
           Select Coffee
@@ -276,11 +284,15 @@ export default function AddCoffeeToCafeScreen() {
         onPress={handleSubmit}
         isLoading={isSubmitting}
       />
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   content: {
     padding: Spacing.three,
     gap: Spacing.three,

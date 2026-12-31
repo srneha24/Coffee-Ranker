@@ -1,5 +1,6 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
@@ -15,14 +16,12 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { BottomTabInset, Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import type { Coffee } from '@/types/api';
+import { queryKeys } from '@/lib/query-client';
 
 export default function CoffeeListScreen() {
   const colors = useTheme();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [coffees, setCoffees] = useState<Coffee[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
@@ -30,32 +29,24 @@ export default function CoffeeListScreen() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const fetchCoffees = useCallback(
-    async (refresh = false) => {
-      if (refresh) {
-        setIsRefreshing(true);
-      } else {
-        setIsLoading(true);
-      }
+  const {
+    data: coffees = [],
+    isPending: isLoading,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.coffees(debouncedSearch),
+    queryFn: () => getCoffees(debouncedSearch),
+    placeholderData: keepPreviousData,
+  });
 
-      try {
-        const result = await getCoffees(debouncedSearch);
-        setCoffees(result);
-      } catch {
-        setCoffees([]);
-      } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
-      }
-    },
-    [debouncedSearch]
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      fetchCoffees(false);
-    }, [fetchCoffees])
-  );
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await refetch();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [refetch]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -80,7 +71,7 @@ export default function CoffeeListScreen() {
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
-              onRefresh={() => fetchCoffees(true)}
+              onRefresh={() => void handleRefresh()}
               tintColor={colors.primary}
             />
           }

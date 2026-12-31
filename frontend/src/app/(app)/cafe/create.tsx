@@ -1,6 +1,12 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+} from 'react-native';
 
 import { createCafe } from '@/api/cafes';
 import { ApiError } from '@/api/client';
@@ -8,6 +14,7 @@ import { BrandButton } from '@/components/ui/brand-button';
 import { BrandInput } from '@/components/ui/brand-input';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { queryClient, queryKeys } from '@/lib/query-client';
 
 export default function CreateCafeScreen() {
   const colors = useTheme();
@@ -29,6 +36,7 @@ export default function CreateCafeScreen() {
         name: name.trim(),
         branch: branch.trim(),
       });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.cafesRoot });
       router.replace(`/(app)/cafe/${created.id}`);
     } catch (error) {
       const message =
@@ -40,10 +48,14 @@ export default function CreateCafeScreen() {
   };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.flex}>
+      <ScrollView
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets>
       <BrandInput
         label="Cafe Name"
         value={name}
@@ -69,11 +81,15 @@ export default function CreateCafeScreen() {
         onPress={handleSubmit}
         isLoading={isSubmitting}
       />
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   content: {
     padding: Spacing.three,
     gap: Spacing.three,

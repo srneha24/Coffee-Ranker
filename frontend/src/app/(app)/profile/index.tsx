@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -10,6 +12,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
 import { getCoffees } from '@/api/cafes';
@@ -69,6 +72,7 @@ const PROFILE_LINKS = [
 
 export default function ProfileScreen() {
   const colors = useTheme();
+  const insets = useSafeAreaInsets();
   const { signOut } = useAuth();
   const { preference: themePreference, setPreference: setThemePreference } =
     useThemePreference();
@@ -356,10 +360,23 @@ export default function ProfileScreen() {
         visible={isEditOpen}
         animationType="slide"
         onRequestClose={() => setIsEditOpen(false)}>
-        <ScrollView
-          style={{ backgroundColor: colors.background }}
-          contentContainerStyle={styles.modalContent}
-          keyboardShouldPersistTaps="handled">
+        <View
+          style={[
+            styles.modalContainer,
+            {
+              backgroundColor: colors.background,
+              paddingTop: insets.top,
+              paddingBottom: insets.bottom,
+            },
+          ]}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={styles.modalContainer}>
+            <ScrollView
+              style={{ backgroundColor: colors.background }}
+              contentContainerStyle={styles.modalContent}
+              keyboardShouldPersistTaps="handled"
+              automaticallyAdjustKeyboardInsets>
           <View style={styles.modalHeader}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               Update User Info
@@ -489,13 +506,18 @@ export default function ProfileScreen() {
             onPress={handleSaveProfile}
             isLoading={isSaving}
           />
-        </ScrollView>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </View>
       </Modal>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  modalContainer: {
+    flex: 1,
+  },
   content: {
     padding: Spacing.three,
     gap: Spacing.three,
@@ -526,6 +548,7 @@ const styles = StyleSheet.create({
     padding: Spacing.one,
   },
   userName: {
+    flex: 1,
     fontSize: 20,
     fontWeight: '800',
   },

@@ -27,6 +27,7 @@ import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { UpdateCafeCoffeeModal } from '@/components/update-cafe-coffee-modal';
 import { BottomTabInset, Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { queryClient, queryKeys } from '@/lib/query-client';
 import { formatDisplayDate } from '@/utils/date';
 import type { CafeCoffee, UserCoffeeRating } from '@/types/api';
 
@@ -105,6 +106,11 @@ export default function CafeCoffeeDetailScreen() {
     try {
       await deleteCoffeeRating(ratingId);
       setRatingToDelete(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.highlights }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.coffeesRoot }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.cafesRoot }),
+      ]);
       await loadData(true);
     } catch {
       Alert.alert('Unable to delete rating', 'Please try again.');
@@ -242,7 +248,8 @@ export default function CafeCoffeeDetailScreen() {
             ]}>
             <View style={styles.ratingTopRow}>
               <RatingBadge rating={item.rating} />
-              <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+              <Text
+                style={[styles.ratingMetaText, { color: colors.textSecondary }]}>
                 {item.branch} · {formatDisplayDate(item.visit_date)}
               </Text>
             </View>
@@ -328,7 +335,15 @@ export default function CafeCoffeeDetailScreen() {
         <UpdateCafeCoffeeModal
           visible={isUpdateModalOpen}
           onClose={() => setIsUpdateModalOpen(false)}
-          onSaved={() => loadData(true)}
+          onSaved={() => {
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.cafesRoot,
+            });
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.highestRatedCafeCoffee,
+            });
+            void loadData(true);
+          }}
           cafeCoffee={cafeCoffee}
         />
       ) : null}
@@ -357,7 +372,18 @@ export default function CafeCoffeeDetailScreen() {
         <RatingFormModal
           visible={isRatingModalOpen}
           onClose={() => setIsRatingModalOpen(false)}
-          onSaved={() => loadData(true)}
+          onSaved={() => {
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.highlights,
+            });
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.coffeesRoot,
+            });
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.cafesRoot,
+            });
+            void loadData(true);
+          }}
           cafeCoffeeId={cafeCoffee.id}
           branches={cafeCoffee.cafe.branches}
           existingRating={editingRating}
@@ -396,6 +422,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   title: {
+    flex: 1,
     fontSize: 22,
     fontWeight: '800',
   },
@@ -403,6 +430,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: Spacing.two,
   },
   subtitle: {
     fontSize: 15,
@@ -468,6 +496,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
+  },
+  ratingMetaText: {
+    flexShrink: 1,
+    fontSize: 13,
+    textAlign: 'right',
   },
   metaText: {
     fontSize: 13,

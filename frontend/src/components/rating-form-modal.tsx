@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -14,6 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { uploadImage } from '@/api/cafes';
 import { ApiError } from '@/api/client';
@@ -84,6 +86,7 @@ export function RatingFormModal({
   existingRating,
 }: RatingFormModalProps) {
   const colors = useTheme();
+  const insets = useSafeAreaInsets();
   const [branch, setBranch] = useState(
     existingRating?.branch ?? branches[0] ?? ''
   );
@@ -186,10 +189,23 @@ export function RatingFormModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <ScrollView
-        style={{ backgroundColor: colors.background }}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled">
+      <View
+        style={[
+          styles.modalContainer,
+          {
+            backgroundColor: colors.background,
+            paddingTop: insets.top,
+            paddingBottom: insets.bottom,
+          },
+        ]}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalContainer}>
+          <ScrollView
+            style={{ backgroundColor: colors.background }}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets>
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.text }]}>
             {existingRating ? 'Update Rating' : 'Rate Cafe Coffee'}
@@ -477,12 +493,17 @@ export function RatingFormModal({
           onPress={handleSave}
           isLoading={isSubmitting}
         />
-      </ScrollView>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  modalContainer: {
+    flex: 1,
+  },
   content: {
     padding: Spacing.three,
     gap: Spacing.three,
@@ -491,8 +512,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: Spacing.two,
   },
   title: {
+    flex: 1,
     fontSize: 20,
     fontWeight: '800',
   },

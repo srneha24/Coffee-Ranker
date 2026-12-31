@@ -28,6 +28,7 @@ import { BrandInput } from '@/components/ui/brand-input';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { queryClient, queryKeys } from '@/lib/query-client';
 import type { Coffee } from '@/types/api';
 
 export default function CoffeeDetailScreen() {
@@ -85,6 +86,7 @@ export default function CoffeeDetailScreen() {
       } else {
         await saveCoffee(coffee.id);
       }
+      await queryClient.invalidateQueries({ queryKey: queryKeys.coffeesRoot });
       await loadCoffee(true);
     } catch {
       Alert.alert('Unable to update saved coffee', 'Please try again.');
@@ -108,6 +110,12 @@ export default function CoffeeDetailScreen() {
     try {
       await upsertCoffeeRank(coffee.id, parsed);
       setIsRankModalOpen(false);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.coffeesRoot }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.highestRankedCoffee,
+        }),
+      ]);
       await loadCoffee(true);
     } catch (error) {
       const message =
@@ -126,6 +134,12 @@ export default function CoffeeDetailScreen() {
     try {
       await removeCoffeeFromRanking(coffee.id);
       setIsRankModalOpen(false);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.coffeesRoot }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.highestRankedCoffee,
+        }),
+      ]);
       await loadCoffee(true);
     } catch (error) {
       const message =

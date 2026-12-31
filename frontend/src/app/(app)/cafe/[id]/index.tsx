@@ -23,6 +23,7 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { BottomTabInset, Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { queryClient, queryKeys } from '@/lib/query-client';
 import type { CafeCoffeeMenuItem, CafeWithMenu } from '@/types/api';
 
 function formatPrices(price: Record<string, number> | null): string {
@@ -100,6 +101,7 @@ export default function CafeDetailScreen() {
       await addBranchToCafe(cafeId, { branch: branchName.trim() });
       setBranchName('');
       setIsBranchModalOpen(false);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.cafesRoot });
       await loadCafe(true);
     } catch (error) {
       const message =

@@ -1,7 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import Svg, { Polygon } from 'react-native-svg';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
   Pressable,
@@ -22,59 +23,66 @@ import { BrandButton } from '@/components/ui/brand-button';
 import { LoadingState } from '@/components/ui/state-views';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { queryKeys } from '@/lib/query-client';
 import type {
   HighestRankedCoffee,
   UserCafeCoffeeRatingSummary,
 } from '@/types/api';
 
+async function fetchHighestRankedCoffee(): Promise<HighestRankedCoffee | null> {
+  try {
+    return await getHighestRankedCoffee();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+async function fetchHighestRatedCafeCoffee(): Promise<
+  UserCafeCoffeeRatingSummary | null
+> {
+  try {
+    return await getHighestRatedCafeCoffee();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
 export default function HomepageScreen() {
   const colors = useTheme();
-  const [highestCoffee, setHighestCoffee] =
-    useState<HighestRankedCoffee | null>(null);
-  const [highestCafeCoffee, setHighestCafeCoffee] =
-    useState<UserCafeCoffeeRatingSummary | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const loadHighlights = useCallback(async (refresh = false) => {
-    if (refresh) {
-      setIsRefreshing(true);
-    } else {
-      setIsLoading(true);
+  const highestCoffeeQuery = useQuery({
+    queryKey: queryKeys.highestRankedCoffee,
+    queryFn: fetchHighestRankedCoffee,
+  });
+
+  const highestCafeCoffeeQuery = useQuery({
+    queryKey: queryKeys.highestRatedCafeCoffee,
+    queryFn: fetchHighestRatedCafeCoffee,
+  });
+
+  const highestCoffee = highestCoffeeQuery.data ?? null;
+  const highestCafeCoffee = highestCafeCoffeeQuery.data ?? null;
+  const isLoading =
+    highestCoffeeQuery.isPending || highestCafeCoffeeQuery.isPending;
+
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([
+        highestCoffeeQuery.refetch(),
+        highestCafeCoffeeQuery.refetch(),
+      ]);
+    } finally {
+      setIsRefreshing(false);
     }
-
-    const [coffeeResult, cafeCoffeeResult] = await Promise.allSettled([
-      getHighestRankedCoffee(),
-      getHighestRatedCafeCoffee(),
-    ]);
-
-    if (coffeeResult.status === 'fulfilled') {
-      setHighestCoffee(coffeeResult.value);
-    } else if (
-      coffeeResult.reason instanceof ApiError &&
-      coffeeResult.reason.status === 404
-    ) {
-      setHighestCoffee(null);
-    }
-
-    if (cafeCoffeeResult.status === 'fulfilled') {
-      setHighestCafeCoffee(cafeCoffeeResult.value);
-    } else if (
-      cafeCoffeeResult.reason instanceof ApiError &&
-      cafeCoffeeResult.reason.status === 404
-    ) {
-      setHighestCafeCoffee(null);
-    }
-
-    setIsLoading(false);
-    setIsRefreshing(false);
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      loadHighlights(false);
-    }, [loadHighlights])
-  );
+  }, [highestCoffeeQuery, highestCafeCoffeeQuery]);
 
   if (isLoading) {
     return <LoadingState message="Loading your highlights..." />;
@@ -87,7 +95,7 @@ export default function HomepageScreen() {
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}
-          onRefresh={() => loadHighlights(true)}
+          onRefresh={() => void handleRefresh()}
           tintColor={colors.primary}
         />
       }>
@@ -171,7 +179,7 @@ export default function HomepageScreen() {
               }
               style={styles.highlightInfo}>
               <Text style={[styles.highlightTitle, { color: colors.text }]}>
-                {highestCafeCoffee.coffee.name}
+                {highestCafeCoffee.name}
               </Text>
               <Text style={[styles.cafeName, { color: colors.primary }]}>
                 at {highestCafeCoffee.cafe.name}

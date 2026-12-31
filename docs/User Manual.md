@@ -4,21 +4,6 @@ Welcome to **Coffee Ranker** (v1.0.1), a mobile app for tracking, rating, and ra
 
 ---
 
-## Table of Contents
-
-1. [Getting Started](#getting-started)
-2. [Navigation Overview](#navigation-overview)
-3. [Homepage Highlights](#homepage-highlights)
-4. [Exploring & Managing Coffees](#exploring--managing-coffees)
-5. [Exploring & Managing Cafes](#exploring--managing-cafes)
-6. [Cafe Coffee Details & Ratings](#cafe-coffee-details--ratings)
-7. [Profile, Preferences & Personal Lists](#profile-preferences--personal-lists)
-8. [Ranking Your Coffees](#ranking-your-coffees)
-9. [Theme Settings & Sign Out](#theme-settings--sign-out)
-10. [Tips & Troubleshooting](#tips--troubleshooting)
-
----
-
 ## Getting Started
 
 > **Important:** Your account must be created by an admin before you can use the app. There is no self-service sign-up in the mobile app.

@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
 import { BrandButton } from '@/components/ui/brand-button';
@@ -20,6 +21,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 export default function LoginScreen() {
   const colors = useTheme();
+  const insets = useSafeAreaInsets();
   const { signIn } = useAuth();
   const serverStatus = useServerStatus();
   const [username, setUsername] = useState('');
@@ -66,7 +68,14 @@ export default function LoginScreen() {
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
-      style={[styles.flex, { backgroundColor: colors.background }]}>
+      style={[
+        styles.flex,
+        {
+          backgroundColor: colors.background,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
+      ]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"

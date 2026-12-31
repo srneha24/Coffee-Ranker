@@ -86,30 +86,45 @@ async def get_coffee_ratings_view(cafe_coffee_id: int, user_id: int):
 async def get_all_coffee_ratings_view(user_id: int, search: str | None):
     cafe_coffees = (
         CafeCoffee.filter(user_coffee_ratings__user_id=user_id)
+        .distinct()
         .select_related("cafe", "coffee")
-        .annotate(
-            average_rating=Avg(
-                "user_coffee_ratings__rating",
-                _filter=Q(user_coffee_ratings__user_id=user_id),
-            ),
-            total_ratings=Count(
-                "user_coffee_ratings__id",
-                _filter=Q(user_coffee_ratings__user_id=user_id),
-            ),
-        )
-        .order_by("-average_rating", "cafe_id", "name")
+        .order_by("cafe_id", "name")
     )
     if search:
         cafe_coffees = cafe_coffees.filter(
             Q(cafe__name__icontains=search) | Q(coffee__name__icontains=search)
         )
     cafe_coffees = await cafe_coffees
+
+    cafe_coffee_ids = [cafe_coffee.id for cafe_coffee in cafe_coffees]
+    rating_totals = []
+    if cafe_coffee_ids:
+        rating_totals = await (
+            UserCoffeeRating.filter(
+                user_id=user_id, cafe_coffee_id__in=cafe_coffee_ids
+            )
+            .group_by("cafe_coffee_id")
+            .annotate(average_rating=Avg("rating"), total_ratings=Count("id"))
+            .values("cafe_coffee_id", "average_rating", "total_ratings")
+        )
+    rating_totals_by_cafe_coffee_id = {
+        rating_total["cafe_coffee_id"]: rating_total for rating_total in rating_totals
+    }
+    cafe_coffees.sort(
+        key=lambda cafe_coffee: (
+            -rating_totals_by_cafe_coffee_id[cafe_coffee.id]["average_rating"],
+            cafe_coffee.cafe_id,
+            cafe_coffee.name,
+        )
+    )
+
     return CustomJSONResponse(
         message="Cafe coffee ratings retrieved successfully",
         content=[
             simplify_json(
                 UserCafeCoffeeRatingSummaryResponse(
                     id=cafe_coffee.id,
+                    name=cafe_coffee.name,
                     cafe=CafeNameRef(
                         id=cafe_coffee.cafe.id,
                         name=cafe_coffee.cafe.name,
@@ -122,8 +137,12 @@ async def get_all_coffee_ratings_view(user_id: int, search: str | None):
                         created_at=cafe_coffee.coffee.created_at,
                         updated_at=cafe_coffee.coffee.updated_at,
                     ),
-                    average_rating=cafe_coffee.average_rating,
-                    total_ratings=cafe_coffee.total_ratings,
+                    average_rating=rating_totals_by_cafe_coffee_id[
+                        cafe_coffee.id
+                    ]["average_rating"],
+                    total_ratings=rating_totals_by_cafe_coffee_id[
+                        cafe_coffee.id
+                    ]["total_ratings"],
                     created_at=cafe_coffee.created_at,
                     updated_at=cafe_coffee.updated_at,
                 ).model_dump()
@@ -191,6 +210,7 @@ async def get_highest_rated_cafe_coffee_view(user_id: int):
         content=simplify_json(
             UserCafeCoffeeRatingSummaryResponse(
                 id=highest_rated.id,
+                name=highest_rated.name,
                 cafe=CafeNameRef(
                     id=highest_rated.cafe.id,
                     name=highest_rated.cafe.name,

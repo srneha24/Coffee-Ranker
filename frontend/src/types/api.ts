@@ -197,6 +197,7 @@ export interface CoffeeNameRef {
 
 export interface UserCafeCoffeeRatingSummary {
   id: number;
+  name: string;
   cafe: CafeNameRef;
   coffee: CoffeeNameRef;
   average_rating: number | null;

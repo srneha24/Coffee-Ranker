@@ -21,6 +21,7 @@ import { CoffeeLoader } from '@/components/ui/coffee-loader';
 import { EmptyState, LoadingState } from '@/components/ui/state-views';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { queryClient, queryKeys } from '@/lib/query-client';
 import type { RankedCoffee } from '@/types/api';
 
 function moveItem(
@@ -79,6 +80,12 @@ export default function RankedCoffeesScreen() {
     setIsTriggering(true);
     try {
       await triggerCoffeeRanking();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.coffeesRoot }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.highestRankedCoffee,
+        }),
+      ]);
       const refreshedCoffees = await getRankedCoffees();
       setItems(refreshedCoffees);
     } catch {
@@ -104,6 +111,12 @@ export default function RankedCoffeesScreen() {
 
       try {
         await upsertCoffeeRank(movedCoffee.id, toIndex + 1);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.coffeesRoot }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.highestRankedCoffee,
+          }),
+        ]);
         const refreshedCoffees = await getRankedCoffees();
         setItems(refreshedCoffees);
       } catch {

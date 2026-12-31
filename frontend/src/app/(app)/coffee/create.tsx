@@ -4,6 +4,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +19,7 @@ import { BrandButton } from '@/components/ui/brand-button';
 import { BrandInput } from '@/components/ui/brand-input';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { queryClient, queryKeys } from '@/lib/query-client';
 import type { IsMilkBased } from '@/types/api';
 
 const MILK_OPTIONS: { value: IsMilkBased; label: string }[] = [
@@ -80,6 +83,7 @@ export default function CreateCoffeeScreen() {
         is_milk_based: isMilkBased,
         image_id: imageId,
       });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.coffeesRoot });
       router.replace(`/(app)/coffee/${created.id}`);
     } catch (error) {
       const message =
@@ -91,10 +95,14 @@ export default function CreateCoffeeScreen() {
   };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.flex}>
+      <ScrollView
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets>
       <BrandInput
         label="Coffee Name"
         value={name}
@@ -184,11 +192,15 @@ export default function CreateCoffeeScreen() {
         onPress={handleSubmit}
         isLoading={isSubmitting}
       />
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   content: {
     padding: Spacing.three,
     gap: Spacing.three,

@@ -160,6 +160,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   itemName: {
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '600',
   },

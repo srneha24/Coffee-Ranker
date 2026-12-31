@@ -9,6 +9,7 @@ import React, {
 
 import { loginAppUser } from '@/api/auth';
 import { setSessionExpiredListener } from '@/api/client';
+import { queryClient } from '@/lib/query-client';
 import type { LoginPayload } from '@/types/api';
 import {
   clearAuthSession,
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [hasUpdatedPassword, setHasUpdatedPassword] = useState(true);
 
   const handleSessionExpired = useCallback(() => {
+    queryClient.clear();
     setIsAuthenticated(false);
     setHasUpdatedPassword(true);
   }, []);
@@ -77,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await clearAuthSession();
+    queryClient.clear();
     setIsAuthenticated(false);
     setHasUpdatedPassword(true);
   }, []);

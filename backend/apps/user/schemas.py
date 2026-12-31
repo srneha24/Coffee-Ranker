@@ -213,6 +213,7 @@ class CafeCoffeeRatingsListResponse(BaseModel):
 
 class UserCafeCoffeeRatingSummaryResponse(BaseModel):
     id: int
+    name: str
     cafe: CafeNameRef
     coffee: CoffeeNameRef
     average_rating: float | None = Field(None, ge=0.0, le=5.0)
